@@ -274,109 +274,24 @@ get_type_name() {
 
 get_dns_name() {
 	case "$1" in
-		1)
-			echo "cdns"
-		;;
-		2)
-			echo "chinadns2"
-		;;
-		3)
-			echo "dns2socks"
-		;;
-		4)
-			echo "dns2socks（旧ss-tunnel已回退）"
-		;;
-		5)
-			echo "chinadns1"
-		;;
-		6)
-			echo "https_dns_proxy"
-		;;
-		7)
-			echo "v2ray dns"
-		;;
-		8)
-			echo "直连"
-		;;
-		10)
-			echo "ChinaDNS-NG"
-		;;
+		6) echo "DoH" ;;
+		10) echo "ChinaDNS-NG+DoH" ;;
+		*) echo "ChinaDNS-NG+DoH" ;;
 	esac
 }
 
 
 start_dns(){
-	if [ "$ss_basic_mode" == "6" -a "$ss_foreign_dns" != "8" ];then
-		ss_foreign_dns="8"
-		dbus set ss_foreign_dns="8"
-	fi
-	
-	# Start cdns
-	if [ "$ss_foreign_dns" == "1" ];then
-		echo_date 开启cdns，用于dns解析...
-		cdns -c /koolshare/ss/rules/cdns.json > /dev/null 2>&1 &
-	fi
-
-	# Start chinadns2
-	if [ "$ss_foreign_dns" == "2" ];then
-		echo_date 开启chinadns2，用于dns解析...
-		clinet_ip="114.114.114.114"
-		public_ip=`nvram get wan0_realip_ip`
-		if [ -z "$public_ip" ];then
-			# 路由公网ip为空则获取
-			public_ip=`curl --connect-timeout 1 --retry 0 --max-time 1 -sk 'http://members.3322.org/dyndns/getip'`
-			if [ "$?" == "0" ] && [ -n "$public_ip" ];then
-				# 获取成功
-				echo_date 你的公网ip地址是：$public_ip
-				dbus set ss_basic_publicip="$public_ip"
-				clinet_ip="$public_ip"
-			else
-				# 获取失败，则自动为114
-				[ -n "$ss_basic_publicip" ] && clinet_ip="$ss_basic_publicip"
-			fi
-		else
-			# 获取失败，则自动为114
-			clinet_ip="$public_ip"
-		fi
-
-		if [ -n "$ss_basic_server_ip" ];then
-			# 用chnroute去判断SS服务器在国内还是在国外
-			ipset test chnroute $ss_basic_server_ip > /dev/null 2>&1
-			if [ "$?" != "0" ];then
-				# ss服务器是国外IP
-				ss_real_server_ip="$ss_basic_server_ip"
-			else
-				# ss服务器是国内ip （可能用了国内中转，那么用谷歌dns ip地址去作为国外edns标签）
-				ss_real_server_ip="8.8.8.8"
-			fi
-		else
-			# ss服务器可能是域名且没有正确解析
-			ss_real_server_ip="8.8.8.8"
-		fi
-		chinadns -p $DNSF_PORT -s $ss_chinadns_user -e $clinet_ip,$ss_real_server_ip -c /koolshare/ss/rules/chnroute.txt >/dev/null 2>&1 &
-	fi
-	
-	# Start DNS2SOCKS (default) - 原生单上游
-	if [ "$ss_foreign_dns" == "3" ] || [ -z "$ss_foreign_dns" ];then
-		[ -z "$ss_foreign_dns" ] && dbus set ss_foreign_dns="3"
-		echo_date 开启dns2socks，用于dns解析...
-		dns2socks 127.0.0.1:23456 "$ss_dns2socks_user" 127.0.0.1:$DNSF_PORT > /dev/null 2>&1 &
-	fi
-	
-	# ss-tunnel 已移除：Xray 不支持该方案，统一退回 dns2socks
-	if [ "$ss_foreign_dns" == "4" ];then
-		echo_date Xray不支持ss-tunnel，自动切换到dns2socks...
-		dbus set ss_foreign_dns=3
-		dns2socks 127.0.0.1:23456 "$ss_dns2socks_user" 127.0.0.1:$DNSF_PORT > /dev/null 2>&1 &
-	fi
-	
-	#start chinadns1
-	if [ "$ss_foreign_dns" == "5" ]; then
-		echo_date 开启dns2socks，用于chinadns1上游...
-		dns2socks 127.0.0.1:23456 "$ss_chinadns1_user" 127.0.0.1:1055 >/dev/null 2>&1 &
-		echo_date 开启chinadns1，用于dns解析...
-		chinadns1 -p $DNSF_PORT -s $CDN,127.0.0.1:1055 -d -c /koolshare/ss/rules/chnroute.txt >/dev/null 2>&1 &
-	fi
+	# DNS 方案精简：仅保留 ChinaDNS-NG+DoH(10) 与 纯DoH(6)
+	# 旧方案统一迁移到 10，避免残留进程与失效的 UDP 链路（XHTTP 不支持 UDP）
+	case "$ss_foreign_dns" in
+		6|10) ;;
+		*)
+			echo_date "旧DNS方案[$ss_foreign_dns]已废弃，自动迁移到 ChinaDNS-NG+DoH"
+			ss_foreign_dns="10"
+			dbus set ss_foreign_dns="10"
+			;;
+	esac
 
 	# DoH 公共参数（方案6 / 方案10 共用）
 	if [ "$ss_foreign_dns" == "6" ] || [ "$ss_foreign_dns" == "10" ];then
@@ -406,73 +321,59 @@ start_dns(){
 		DOH_BOOT="-b 8.8.8.8,1.1.1.1,8.8.4.4,1.0.0.1"
 	fi
 
-	#start chinadns-ng（国外上游走 DoH/TCP，兼容 XHTTP 等不支持 UDP 的传输）
+	# start chinadns-ng（新版 2025.08.09：内置缓存 / stale / 判定缓存）
 	if [ "$ss_foreign_dns" == "10" ]; then
-		# XHTTP 等传输不支持 UDP，dns2socks 无法工作；改用 DoH（HTTPS/TCP）经 Xray socks 代理
 		echo_date "开启DoH作为 chinadns-ng 国外上游：${DOH_PRIMARY}"
 		https_dns_proxy -u nobody -p 1055 $DOH_BOOT $DOH_ECS_OPT -r "$DOH_PRIMARY" $DOH_PROXY_OPT -d >/dev/null 2>&1
-		sed -e '/^server=/d' -e 's/ipset=\/.//g' -e 's/\/gfwlist//g' /koolshare/ss/rules/gfwlist.conf > /tmp/gfwlist.txt
-		# --- 动态拼装 chinadns-ng 参数 ---
+		sed -e '/^server=/d' -e 's/ipset=\/\.//g' -e 's/\/gfwlist//g' /koolshare/ss/rules/gfwlist.conf > /tmp/gfwlist.txt
+
 		NG_OPTS=""
-		# 屏蔽 IPv6 (AAAA)：默认开启，-N
 		[ "$ss_chinadnsng_noipv6" != "0" ] && NG_OPTS="$NG_OPTS -N"
-		# 国内域名优先（chnlist-first）：默认开启，-M
 		[ "$ss_chinadnsng_chnfirst" != "0" ] && NG_OPTS="$NG_OPTS -M"
-		# fair 模式
-		[ "$ss_chinadnsng_fair" == "1" ] && NG_OPTS="$NG_OPTS -f"
-		# 复用端口
 		[ "$ss_chinadnsng_reuseport" == "1" ] && NG_OPTS="$NG_OPTS -r"
-		# 无 IP 应答视为国内
 		[ "$ss_chinadnsng_noip" == "1" ] && NG_OPTS="$NG_OPTS -n"
-		# 详细日志
 		[ "$ss_chinadnsng_verbose" == "1" ] && NG_OPTS="$NG_OPTS -v"
-		# 上游超时秒数 -o（1-60）
+		# 默认域名标签
+		NG_TAG="${ss_chinadnsng_default_tag:-none}"
+		case "$NG_TAG" in chn|gfw) NG_OPTS="$NG_OPTS -d $NG_TAG" ;; esac
+		# 内置 DNS 缓存
+		NG_CACHE="${ss_chinadnsng_cache:-4096}"
+		case "$NG_CACHE" in ''|*[!0-9]*) NG_CACHE=4096 ;; esac
+		[ "$NG_CACHE" -gt 0 ] 2>/dev/null && NG_OPTS="$NG_OPTS --cache $NG_CACHE"
+		# stale 缓存
+		NG_STALE="${ss_chinadnsng_cache_stale:-3600}"
+		case "$NG_STALE" in ''|*[!0-9]*) NG_STALE=3600 ;; esac
+		[ "$NG_STALE" -gt 0 ] 2>/dev/null && NG_OPTS="$NG_OPTS --cache-stale $NG_STALE"
+		# 判定缓存
+		NG_VCACHE="${ss_chinadnsng_verdict_cache:-4096}"
+		case "$NG_VCACHE" in ''|*[!0-9]*) NG_VCACHE=4096 ;; esac
+		[ "$NG_VCACHE" -gt 0 ] 2>/dev/null && NG_OPTS="$NG_OPTS --verdict-cache $NG_VCACHE"
+		# 缓存预刷新阈值
+		NG_REFRESH="${ss_chinadnsng_cache_refresh:-0}"
+		case "$NG_REFRESH" in ''|*[!0-9]*) NG_REFRESH=0 ;; esac
+		[ "$NG_REFRESH" -gt 0 ] 2>/dev/null && NG_OPTS="$NG_OPTS --cache-refresh $NG_REFRESH"
+		# 上游超时（1-60）
 		NG_TIMEOUT="${ss_chinadnsng_timeout:-5}"
-		case "$NG_TIMEOUT" in ''|*[!0-9]*) NG_TIMEOUT=5;; esac
+		case "$NG_TIMEOUT" in ''|*[!0-9]*) NG_TIMEOUT=5 ;; esac
 		[ "$NG_TIMEOUT" -lt 1 ] 2>/dev/null && NG_TIMEOUT=1
 		[ "$NG_TIMEOUT" -gt 60 ] 2>/dev/null && NG_TIMEOUT=60
 		NG_OPTS="$NG_OPTS -o $NG_TIMEOUT"
-		# 重复次数 -p（1-10）
+		# 重复次数（新版上限 5）
 		NG_REPEAT="${ss_chinadnsng_repeat:-1}"
-		case "$NG_REPEAT" in ''|*[!0-9]*) NG_REPEAT=1;; esac
+		case "$NG_REPEAT" in ''|*[!0-9]*) NG_REPEAT=1 ;; esac
 		[ "$NG_REPEAT" -lt 1 ] 2>/dev/null && NG_REPEAT=1
-		[ "$NG_REPEAT" -gt 10 ] 2>/dev/null && NG_REPEAT=10
+		[ "$NG_REPEAT" -gt 5 ] 2>/dev/null && NG_REPEAT=5
 		NG_OPTS="$NG_OPTS -p $NG_REPEAT"
 		echo_date "启动 chinadns-ng：国内DNS ${CDN}#${DNSC_PORT} | 国外DNS 127.0.0.1#1055(DoH) | 参数:${NG_OPTS}"
 		chinadns-ng ${NG_OPTS} -l ${DNSF_PORT} -c ${CDN}#${DNSC_PORT} -t 127.0.0.1#1055 -g /tmp/gfwlist.txt -m /koolshare/ss/rules/cdn.txt >/dev/null 2>&1 &
 	fi
 
-	#start DoH (https_dns_proxy) - 支持主/备双服务器 + 可走代理
+	# start DoH（纯 DoH 方案）
 	if [ "$ss_foreign_dns" == "6" ];then
 		echo_date "开启DoH(https_dns_proxy)，用于dns解析..."
 		echo_date "DoH 服务器：${DOH_PRIMARY}"
 		https_dns_proxy -u nobody -p 7913 $DOH_BOOT $DOH_ECS_OPT -r "$DOH_PRIMARY" $DOH_PROXY_OPT -d >/dev/null 2>&1
 	fi
-	
-	# start v2ray DNSF_PORT
-	if [ "$ss_foreign_dns" == "7" ];then
-		if [ "$ss_basic_type" == "3" ];then
-			return 0
-		else
-			echo_date $(get_type_name $ss_basic_type)下不支持v2ray dns，改用dns2socks！
-			dbus set ss_foreign_dns=3
-			echo_date 开启dns2socks，用于dns解析...
-			dns2socks 127.0.0.1:23456 "$ss_dns2socks_user" 127.0.0.1:$DNSF_PORT > /dev/null 2>&1 &
-		fi
-	fi
-
-	# direct
-	if [ "$ss_foreign_dns" == "8" ];then
-		if [ "$ss_basic_mode" == "6" ];then
-			echo_date 回国模式，国外dns采用直连方案。
-		else
-			echo_date 非回国模式，国外dns不能使用，自动切换到dns2socks方案。
-			dbus set ss_foreign_dns=3
-			echo_date 开启dns2socks，用于dns解析...
-			dns2socks 127.0.0.1:23456 "$ss_dns2socks_user" 127.0.0.1:$DNSF_PORT > /dev/null 2>&1 &
-		fi
-	fi
-	
 }
 #--------------------------------------------------------------------------------------
 
@@ -643,8 +544,8 @@ create_dnsmasq_conf(){
 		else
 			# 其它情况，均使用国外优先模式，以下区分是否加载cdn.conf
 			# if [ "$ss_foreign_dns" == "2" ] || [ "$ss_foreign_dns" == "5" ] || [ "$ss_foreign_dns" == "9" -a "$ss_dns_china" == "13" ]; then
-			if [ "$ss_foreign_dns" == "2" -o "$ss_foreign_dns" == "5" -o "$ss_foreign_dns" == "10" ]; then
-				# 因为chinadns1 chinadns2自带国内cdn，所以也不需要cdn.conf
+			if [ "$ss_foreign_dns" == "10" ]; then
+				# chinadns-ng 自带 chnlist，所以也不需要cdn.conf
 				echo_date 自动判断dns解析使用国外优先模式...
 				echo_date 国外解析方案【$(get_dns_name $ss_foreign_dns)】自带国内cdn，无需加载cdn.conf，路由器开销小...
 			else

@@ -251,8 +251,8 @@ function save() {
 	//define dbus object to save
 	var dbus = {};
 	//key define
-	var params_input = ["ssconf_basic_node", "ss_basic_mode", "ss_basic_server", "ss_basic_port", "ssconf_basic_test_node", "ssconf_basic_test_domain", "ss_dns_china", "ss_dns_china_user", "ss_foreign_dns", "ss_dns2socks_user", "ss_chinadns_user", "ss_chinadns1_user", "ss_chinadnsng_timeout", "ss_chinadnsng_repeat", "ss_doh_preset", "ss_doh_primary", "ss_direct_user", "ss_basic_rule_update", "ss_basic_rule_update_time", "ssr_subscribe_mode", "ss_basic_online_links_goss", "ss_basic_node_update", "ss_basic_node_update_day", "ss_basic_node_update_hr", "ss_base64_links", "ss_basic_refreshrate", "ss_acl_default_port", "ss_online_action", "ss_acl_default_mode", "ss_basic_v2ray_uuid", "ss_basic_v2ray_alterid", "ss_basic_v2ray_protocol", "ss_basic_v2ray_security", "ss_basic_v2ray_network", "ss_basic_v2ray_headtype_tcp", "ss_basic_v2ray_headtype_kcp", "ss_basic_v2ray_network_host", "ss_basic_v2ray_serviceName", "ss_basic_v2ray_network_path", "ss_basic_v2ray_xhttp_mode", "ss_basic_v2ray_xhttp_extra", "ss_basic_v2ray_network_tlshost", "ss_basic_trojan_sni", "ss_basic_trojan_binary", "ss_basic_trojan_network", "ss_basic_fingerprint", "ss_basic_v2ray_network_flow", "ss_basic_v2ray_network_security", "ss_basic_v2ray_mux_concurrency", "ss_basic_xray_publicKey", "ss_basic_xray_shortId", "ss_reboot_check", "ss_basic_week", "ss_basic_day", "ss_basic_inter_min", "ss_basic_inter_hour", "ss_basic_inter_day", "ss_basic_inter_pre", "ss_basic_time_hour", "ss_basic_time_min", "ss_basic_tri_reboot_time", "ss_basic_tri_reboot_policy", "ss_basic_dnsmasq_fastlookup", "ss_basic_server_resolver", "ss_basic_server_resolver_user"];
-	var params_check = ["ss_basic_enable", "ss_basic_gfwlist_update", "ss_basic_chnroute_update", "ss_basic_cdn_update", "ss_basic_v2ray_use_json", "ss_basic_v2ray_mux_enable", "ss_basic_allowinsecure", "ss_basic_fragment", "ss_basic_dns_hijack", "ss_basic_udp_sync", "ss_chinadnsng_noipv6", "ss_chinadnsng_chnfirst", "ss_chinadnsng_fair", "ss_chinadnsng_reuseport", "ss_chinadnsng_noip", "ss_chinadnsng_verbose", "ss_doh_via_proxy", "ss_doh_ecs"];
+	var params_input = ["ssconf_basic_node", "ss_basic_mode", "ss_basic_server", "ss_basic_port", "ssconf_basic_test_node", "ssconf_basic_test_domain", "ss_dns_china", "ss_dns_china_user", "ss_foreign_dns", "ss_chinadnsng_cache", "ss_chinadnsng_cache_stale", "ss_chinadnsng_verdict_cache", "ss_chinadnsng_cache_refresh", "ss_chinadnsng_timeout", "ss_chinadnsng_repeat", "ss_chinadnsng_default_tag", "ss_doh_preset", "ss_doh_primary", "ss_basic_rule_update", "ss_basic_rule_update_time", "ssr_subscribe_mode", "ss_basic_online_links_goss", "ss_basic_node_update", "ss_basic_node_update_day", "ss_basic_node_update_hr", "ss_base64_links", "ss_basic_refreshrate", "ss_acl_default_port", "ss_online_action", "ss_acl_default_mode", "ss_basic_v2ray_uuid", "ss_basic_v2ray_alterid", "ss_basic_v2ray_protocol", "ss_basic_v2ray_security", "ss_basic_v2ray_network", "ss_basic_v2ray_headtype_tcp", "ss_basic_v2ray_headtype_kcp", "ss_basic_v2ray_network_host", "ss_basic_v2ray_serviceName", "ss_basic_v2ray_network_path", "ss_basic_v2ray_xhttp_mode", "ss_basic_v2ray_xhttp_extra", "ss_basic_v2ray_network_tlshost", "ss_basic_trojan_sni", "ss_basic_trojan_binary", "ss_basic_trojan_network", "ss_basic_fingerprint", "ss_basic_v2ray_network_flow", "ss_basic_v2ray_network_security", "ss_basic_v2ray_mux_concurrency", "ss_basic_xray_publicKey", "ss_basic_xray_shortId", "ss_reboot_check", "ss_basic_week", "ss_basic_day", "ss_basic_inter_min", "ss_basic_inter_hour", "ss_basic_inter_day", "ss_basic_inter_pre", "ss_basic_time_hour", "ss_basic_time_min", "ss_basic_tri_reboot_time", "ss_basic_tri_reboot_policy", "ss_basic_dnsmasq_fastlookup", "ss_basic_server_resolver", "ss_basic_server_resolver_user"];
+	var params_check = ["ss_basic_enable", "ss_basic_gfwlist_update", "ss_basic_chnroute_update", "ss_basic_cdn_update", "ss_basic_v2ray_use_json", "ss_basic_v2ray_mux_enable", "ss_basic_allowinsecure", "ss_basic_fragment", "ss_basic_dns_hijack", "ss_basic_udp_sync", "ss_chinadnsng_noipv6", "ss_chinadnsng_chnfirst", "ss_chinadnsng_reuseport", "ss_chinadnsng_noip", "ss_chinadnsng_verbose", "ss_doh_via_proxy", "ss_doh_ecs"];
 	var params_base64_a = ["ss_dnsmasq", "ss_wan_white_ip", "ss_wan_white_domain", "ss_wan_black_ip", "ss_wan_black_domain", "ss_online_links"];
 	var params_base64_b = ["ss_basic_password", "ss_basic_custom"];
 	// collect data from input
@@ -793,22 +793,14 @@ function update_visibility() {
 	showhide("ss_basic_node_update_hr", b);
 	showhide("ss_dns_china_user", e);
 	showhide("ss_basic_server_resolver_user", h);
-	showhide("ss_chinadns_user", (f == "2"));
-	showhide("ss_dns2socks_user", (f == "3"));
 	showhide("dns_plan_chinadnsng", (f == "10"));
 	showhide("dns_plan_doh", (f == "6" || f == "10"));
-	showhide("ss_chinadns1_user", (f == "5"));
-	showhide("ss_direct_user", (f == "8"));
 	showhide("ss_basic_tri_reboot_time_note", (g != "0"));
 	showhide("ss_basic_tri_reboot_policy", (g != "0"));
 	if(f == "6"){
-		$("#ss_foreign_dns_note").html('');
-	}else if(f == "7"){
-		$("#ss_foreign_dns_note").html('v2ray_dns只有启用v2ray节点的时能使用');
-	}else if(f == "10"){
-		$("#ss_foreign_dns_note").html('ChinaDNS-NG：国内DNS用「选择中国DNS」，国外DNS使用下方 DoH（HTTPS/TCP）上游，兼容 XHTTP 等不支持 UDP 的节点；推荐方案。');
+		$("#ss_foreign_dns_note").html('纯 DoH：所有查询经代理到 DoH 服务器，配置简单；国内 CDN 由 dnsmasq 的 cdn.conf 分流。');
 	}else{
-		$("#ss_foreign_dns_note").html('');
+		$("#ss_foreign_dns_note").html('ChinaDNS-NG：国内域名用运营商 DNS 直连，国外域名走 DoH（HTTPS/TCP），兼容 XHTTP 节点；内置缓存与污染校验。推荐。');
 	}
 }
 
@@ -3716,21 +3708,10 @@ function set_cron(action) {
 														选择外国DNS&nbsp;&nbsp;<a class="hintstyle" href="javascript:void(0);" onclick="openssHint(26)"><font color="#ffcc00"><u>[说明]</u></font></a>
 													</th>
 													<td>
-														<select id="ss_foreign_dns" name="ss_foreign_dns" class="input_option" onclick="update_visibility();" >
-															<option value="3" selected="">dns2socks (UDP)</option>
-															
-															<option value="1">cdns</option>
-															<option value="5">chinadns1</option>
-															<option value="2">chinadns2</option>
-															<option value="6">DoH (https_dns_proxy)</option>
-															<option value="7">v2ray_dns</option>
-															<option value="8">直连</option>
-															<option value="10">ChinaDNS-NG + DoH【推荐】</option>
-														</select>
-														<input type="text" class="input_ss_table" id="ss_dns2socks_user" name="ss_dns2socks_user" style="width:160px" placeholder="8.8.8.8:53 多个用逗号分隔" value="8.8.8.8:53">
-														<input type="text" class="input_ss_table" id="ss_chinadns1_user" name="ss_chinadns1_user" style="width:160px" placeholder="8.8.8.8:53 多个逗号分隔" value="8.8.8.8:53">
-														<input type="text" class="input_ss_table" id="ss_chinadns_user" name="ss_chinadns_user" style="width:160px" placeholder="需端口号如：8.8.8.8:53" value="8.8.8.8:53">
-														<input type="text" class="input_ss_table" id="ss_direct_user" name="ss_direct_user" style="width:160px" placeholder="8.8.8.8#53 多个逗号分隔" value="8.8.8.8#53">
+																<select id="ss_foreign_dns" name="ss_foreign_dns" class="input_option" onclick="update_visibility();" >
+																	<option value="10">ChinaDNS-NG + DoH【推荐】</option>
+																	<option value="6">纯 DoH (https_dns_proxy)</option>
+																</select>
 														<span id="ss_foreign_dns_note"></span>
 													</td>
 												</tr>
@@ -3749,13 +3730,20 @@ function set_cron(action) {
 													<label><input type="checkbox" id="ss_doh_ecs" name="ss_doh_ecs"/> 发送ECS</label>
 												</td>
 											</tr>
-											<tr id="dns_plan_chinadnsng" style="display: none;">
-												<th width="20%">ChinaDNS-NG 参数</th>
-												<td>
-													上游超时 <input type="text" class="input_ss_table" id="ss_chinadnsng_timeout" name="ss_chinadnsng_timeout" style="width:44px" value="5"> 秒&nbsp;&nbsp;重复次数 <input type="text" class="input_ss_table" id="ss_chinadnsng_repeat" name="ss_chinadnsng_repeat" style="width:44px" value="1"> 次<br/>
-													<label><input type="checkbox" id="ss_chinadnsng_noipv6" name="ss_chinadnsng_noipv6" checked/> 屏蔽IPv6(AAAA)</label>&nbsp;<label><input type="checkbox" id="ss_chinadnsng_chnfirst" name="ss_chinadnsng_chnfirst" checked/> 国内域名优先</label>&nbsp;<label><input type="checkbox" id="ss_chinadnsng_fair" name="ss_chinadnsng_fair"/> fair模式</label>&nbsp;<label><input type="checkbox" id="ss_chinadnsng_reuseport" name="ss_chinadnsng_reuseport"/> 复用端口</label>&nbsp;<label><input type="checkbox" id="ss_chinadnsng_noip" name="ss_chinadnsng_noip"/> 无IP应答视为国内</label>&nbsp;<label><input type="checkbox" id="ss_chinadnsng_verbose" name="ss_chinadnsng_verbose"/> 详细日志</label>
-												</td>
-											</tr>
+															<tr id="dns_plan_chinadnsng" style="display: none;">
+																<th width="20%">ChinaDNS-NG 参数</th>
+																<td>
+																	缓存容量 <input type="text" class="input_ss_table" id="ss_chinadnsng_cache" name="ss_chinadnsng_cache" style="width:60px" value="4096"> 条（0=关闭）&nbsp;&nbsp;stale 缓存 <input type="text" class="input_ss_table" id="ss_chinadnsng_cache_stale" name="ss_chinadnsng_cache_stale" style="width:56px" value="3600"> 秒<br/>
+																	判定缓存 <input type="text" class="input_ss_table" id="ss_chinadnsng_verdict_cache" name="ss_chinadnsng_verdict_cache" style="width:60px" value="4096"> 条（0=关闭）&nbsp;&nbsp;预刷新 <input type="text" class="input_ss_table" id="ss_chinadnsng_cache_refresh" name="ss_chinadnsng_cache_refresh" style="width:44px" value="0"> %（0=关闭）<br/>
+																	上游超时 <input type="text" class="input_ss_table" id="ss_chinadnsng_timeout" name="ss_chinadnsng_timeout" style="width:44px" value="5"> 秒&nbsp;&nbsp;重复次数 <input type="text" class="input_ss_table" id="ss_chinadnsng_repeat" name="ss_chinadnsng_repeat" style="width:44px" value="1"> 次（1-5）<br/>
+																	默认标签 <select id="ss_chinadnsng_default_tag" name="ss_chinadnsng_default_tag" class="input_option" style="width:160px">
+																		<option value="none">none（IP校验，推荐）</option>
+																		<option value="chn">chn（未命中走国内）</option>
+																		<option value="gfw">gfw（未命中走国外）</option>
+																	</select><br/>
+																	<label><input type="checkbox" id="ss_chinadnsng_noipv6" name="ss_chinadnsng_noipv6" checked/> 屏蔽IPv6(AAAA)</label>&nbsp;<label><input type="checkbox" id="ss_chinadnsng_chnfirst" name="ss_chinadnsng_chnfirst" checked/> 国内域名优先</label>&nbsp;<label><input type="checkbox" id="ss_chinadnsng_reuseport" name="ss_chinadnsng_reuseport"/> 复用端口</label>&nbsp;<label><input type="checkbox" id="ss_chinadnsng_noip" name="ss_chinadnsng_noip"/> 无IP应答视为国内</label>&nbsp;<label><input type="checkbox" id="ss_chinadnsng_verbose" name="ss_chinadnsng_verbose"/> 详细日志</label>
+																</td>
+															</tr>
 												<tr>
 													<th>DNS劫持（原chromecast功能）&nbsp;&nbsp;<a class="hintstyle" href="javascript:void(0);" onclick="openssHint(106)"><font color="#ffcc00"><u>[说明]</u></font></a></th>
 													<td>
