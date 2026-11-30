@@ -19,6 +19,35 @@ ISP_DNS1=$(nvram get wan0_dns|sed 's/ /\n/g'|grep -v 0.0.0.0|grep -v 127.0.0.1|s
 ISP_DNS2=$(nvram get wan0_dns|sed 's/ /\n/g'|grep -v 0.0.0.0|grep -v 127.0.0.1|sed -n 2p)
 IFIP_DNS1=`echo $ISP_DNS1|grep -E "([0-9]{1,3}[\.]){3}[0-9]{1,3}|:"`
 IFIP_DNS2=`echo $ISP_DNS2|grep -E "([0-9]{1,3}[\.]){3}[0-9]{1,3}|:"`
+
+# 运营商DNS自动获取：遍历 wan0_dns，优先选在 chnroute 内的国内公网 DNS。
+# 上级路由下发的内网 DNS（如 192.18.1.11）会被跳过，不再误回退到公共 DNS。
+get_isp_dns(){
+	local _d
+	for _d in $(nvram get wan0_dns | tr ' ' '\n'); do
+		[ -z "$_d" ] && continue
+		[ "$_d" == "0.0.0.0" ] && continue
+		[ "$_d" == "127.0.0.1" ] && continue
+		echo "$_d" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' || continue
+		echo "$_d" | grep -Eq '^(10\.|127\.|169\.254\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.)' && continue
+		ipset test chnroute "$_d" >/dev/null 2>&1 || continue
+		echo "$_d"
+		return 0
+	done
+	# 没有国内公网 DNS 时，退回第一个非私网 DNS（仍优于写死的公共 DNS）
+	for _d in $(nvram get wan0_dns | tr ' ' '\n'); do
+		[ -z "$_d" ] && continue
+		[ "$_d" == "0.0.0.0" ] && continue
+		[ "$_d" == "127.0.0.1" ] && continue
+		echo "$_d" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$' || continue
+		echo "$_d" | grep -Eq '^(10\.|127\.|169\.254\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.)' && continue
+		echo "$_d"
+		return 0
+	done
+	return 1
+}
+ISP_DNS_AUTO=$(get_isp_dns)
+
 gfw_on=`dbus list ss_acl_mode_|cut -d "=" -f 2 | grep -E "1"`
 chn_on=`dbus list ss_acl_mode_|cut -d "=" -f 2 | grep -E "2|3|4"`
 all_on=`dbus list ss_acl_mode_|cut -d "=" -f 2 | grep -E "5"`
@@ -28,11 +57,6 @@ ip_prefix_hex=`nvram get lan_ipaddr | awk -F "." '{printf ("0x%02x", $1)} {print
 game_on=`dbus list ss_acl_mode|cut -d "=" -f 2 | grep 3`
 [ -n "$game_on" ] || [ "$ss_basic_mode" == "3" ] || [ "$ss_basic_udp_sync" == "1" ] && mangle=1
 ss_basic_password=`echo $ss_basic_password|base64_decode`
-
-SS2022="N"
-case $ss_basic_method in
-	2022-blake3-aes-128-gcm|2022-blake3-aes-256-gcm|2022-blake3-chacha20-poly1305) SS2022="Y";;
-esac
 
 # slimmed: Xray-only node types
 [ -z "$ss_basic_type" ] && {
@@ -74,11 +98,7 @@ get_wan0_cidr(){
 
 get_server_resolver(){
 	if [ "$ss_basic_server_resolver" == "1" ];then
-		if [ -n "$IFIP_DNS1" ];then
-			RESOLVER="$ISP_DNS1"
-		else
-			RESOLVER="114.114.114.114"
-		fi
+		[ -n "$ISP_DNS_AUTO" ] && RESOLVER="$ISP_DNS_AUTO" || RESOLVER="114.114.114.114"
 	fi
 	[ "$ss_basic_server_resolver" == "2" ] && RESOLVER="223.5.5.5"
 	[ "$ss_basic_server_resolver" == "3" ] && RESOLVER="223.6.6.6"
@@ -154,33 +174,13 @@ kill_process(){
 		killall xray >/dev/null 2>&1
 		kill -9 "$xray_process" >/dev/null 2>&1
 	fi
-	ssredir=`pidof ss-redir`
-
-
-
-
-	rssredir=`pidof rss-redir`
-	sslocal=`ps | grep -w ss-local | grep -v "grep" | grep -w "23456" | awk '{print $1}'`
-	if [ -n "$sslocal" ];then 
-		echo_date 关闭ss-local进程:23456端口...
-		kill $sslocal  >/dev/null 2>&1
-	fi
-
-	ssrlocal=`ps | grep -w rss-local | grep -v "grep" | grep -w "23456" | awk '{print $1}'`
-	if [ -n "$ssrlocal" ];then 
-		echo_date 关闭ssr-local进程:23456端口...
-		kill $ssrlocal  >/dev/null 2>&1
-	fi
-	sstunnel=`pidof ss-tunnel`
-	if [ -n "$sstunnel" ];then 
-		echo_date 关闭ss-tunnel进程...
-		killall ss-tunnel >/dev/null 2>&1
-	fi
-	rsstunnel=`pidof rss-tunnel`
-	if [ -n "$rsstunnel" ];then 
-		echo_date 关闭rss-tunnel进程...
-		killall rss-tunnel >/dev/null 2>&1
-	fi
+	# 清理旧版本遗留下来的非Xray进程（升级后可能仍在后台运行）
+	for _old_proc in ss-redir rss-redir ss-local rss-local ss-tunnel rss-tunnel haproxy speederv1 speederv2 udp2raw pdu; do
+		if pidof $_old_proc >/dev/null 2>&1; then
+			echo_date 关闭旧版残留进程:$_old_proc...
+			killall $_old_proc >/dev/null 2>&1
+		fi
+	done
 	chinadns_process=`pidof chinadns`
 	if [ -n "$chinadns_process" ];then 
 		echo_date 关闭chinadns2进程...
@@ -206,29 +206,16 @@ kill_process(){
 		echo_date 关闭dns2socks进程...
 		killall dns2socks >/dev/null 2>&1
 	fi
-	pdu_process=`pidof pdu`
-	if [ -n "$pdu_process" ];then 
-		echo_date 关闭pdu进程...
-		kill -9 $pdu >/dev/null 2>&1
-	fi
-	client_linux_arm5_process=`pidof client_linux_arm5`
-	haproxy_process=`pidof haproxy`
-	speederv1_process=`pidof speederv1`
-	speederv2_process=`pidof speederv2`
-	ud2raw_process=`pidof udp2raw`
 	https_dns_proxy_process=`pidof https_dns_proxy`
 	if [ -n "$https_dns_proxy_process" ];then 
 		echo_date 关闭https_dns_proxy进程...
 		killall https_dns_proxy >/dev/null 2>&1
 	fi
-	haveged_process=`pidof haveged`
 }
 
 # ================================= ss prestart ===========================
 ss_pre_start(){
 	echo_date ---------------------- 【科学上网 Xray】 启动前检查 ----------------------
-	# 负载均衡已移除；清理旧版残留的 haproxy 进程
-	[ -n "$(pidof haproxy)" ] && killall haproxy >/dev/null 2>&1
 }
 # ================================= ss start ==============================
 
@@ -265,7 +252,7 @@ resolv_server_ip(){
 				dbus set ss_basic_server_ip="$server_ip"
 			else
 				dbus remove ss_basic_server_ip
-				echo_date 节点服务器的ip地址解析失败，将由ss-redir自己解析.
+				echo_date 节点服务器的ip地址解析失败，将由Xray自己解析.
 			fi
 		else
 			ss_basic_server_ip="$ss_basic_server"
@@ -297,7 +284,7 @@ get_dns_name() {
 			echo "dns2socks"
 		;;
 		4)
-			echo "dns2socks (ss-tunnel removed)"
+			echo "dns2socks（旧ss-tunnel已回退）"
 		;;
 		5)
 			echo "chinadns1"
@@ -323,8 +310,6 @@ start_dns(){
 		ss_foreign_dns="8"
 		dbus set ss_foreign_dns="8"
 	fi
-	
-	# Start ss-local
 	
 	# Start cdns
 	if [ "$ss_foreign_dns" == "1" ];then
@@ -393,13 +378,39 @@ start_dns(){
 		chinadns1 -p $DNSF_PORT -s $CDN,127.0.0.1:1055 -d -c /koolshare/ss/rules/chnroute.txt >/dev/null 2>&1 &
 	fi
 
-	#start chinadns-ng（国外上游可配置，默认 8.8.8.8:53 经 Xray socks 代理）
+	# DoH 公共参数（方案6 / 方案10 共用）
+	if [ "$ss_foreign_dns" == "6" ] || [ "$ss_foreign_dns" == "10" ];then
+		# EDNS Client Subnet 标签
+		if [ -n "$ss_basic_server_ip" ];then
+			ipset test chnroute $ss_basic_server_ip > /dev/null 2>&1
+			if [ "$?" != "0" ];then ss_real_server_ip="$ss_basic_server_ip"; else ss_real_server_ip="8.8.8.8"; fi
+		else
+			ss_real_server_ip="8.8.8.8"
+		fi
+		# DoH URL：优先用输入的，否则按预设回退
+		DOH_PRIMARY="${ss_doh_primary}"
+		if [ -z "$DOH_PRIMARY" ];then
+			case "${ss_doh_preset}" in
+				google)   DOH_PRIMARY="https://dns.google/resolve?";;
+				quad9)    DOH_PRIMARY="https://dns.quad9.net:5053/dns-query?ct=application/dns-json&";;
+				adguard)  DOH_PRIMARY="https://dns.adguard-dns.com/resolve?";;
+				*)        DOH_PRIMARY="https://cloudflare-dns.com/dns-query?ct=application/dns-json&";;
+			esac
+		fi
+		# 是否走 socks 代理
+		DOH_PROXY_OPT=""
+		[ "$ss_doh_via_proxy" != "0" ] && DOH_PROXY_OPT="-t socks5h://127.0.0.1:23456"
+		# ECS 选项
+		DOH_ECS_OPT=""
+		[ "$ss_doh_ecs" == "1" ] && DOH_ECS_OPT="-e $ss_real_server_ip/16"
+		DOH_BOOT="-b 8.8.8.8,1.1.1.1,8.8.4.4,1.0.0.1"
+	fi
+
+	#start chinadns-ng（国外上游走 DoH/TCP，兼容 XHTTP 等不支持 UDP 的传输）
 	if [ "$ss_foreign_dns" == "10" ]; then
-		[ -z "$ss_chinadnsng_user" ] && ss_chinadnsng_user="8.8.8.8:53"
-		# 国外上游：经 dns2socks 走代理（默认），支持在输入框填 ip:port
-		NG_UPSTREAM="${ss_chinadnsng_user}"
-		echo_date "开启dns2socks，用于 chinadns-ng 国外上游 ${NG_UPSTREAM} ..."
-		dns2socks 127.0.0.1:23456 "$ss_chinadnsng_user" 127.0.0.1:1055 >/dev/null 2>&1 &
+		# XHTTP 等传输不支持 UDP，dns2socks 无法工作；改用 DoH（HTTPS/TCP）经 Xray socks 代理
+		echo_date "开启DoH作为 chinadns-ng 国外上游：${DOH_PRIMARY}"
+		https_dns_proxy -u nobody -p 1055 $DOH_BOOT $DOH_ECS_OPT -r "$DOH_PRIMARY" $DOH_PROXY_OPT -d >/dev/null 2>&1
 		sed -e '/^server=/d' -e 's/ipset=\/.//g' -e 's/\/gfwlist//g' /koolshare/ss/rules/gfwlist.conf > /tmp/gfwlist.txt
 		# --- 动态拼装 chinadns-ng 参数 ---
 		NG_OPTS=""
@@ -427,37 +438,13 @@ start_dns(){
 		[ "$NG_REPEAT" -lt 1 ] 2>/dev/null && NG_REPEAT=1
 		[ "$NG_REPEAT" -gt 10 ] 2>/dev/null && NG_REPEAT=10
 		NG_OPTS="$NG_OPTS -p $NG_REPEAT"
-		echo_date "启动 chinadns-ng：国内DNS ${CDN}#${DNSC_PORT} | 国外DNS 127.0.0.1#1055(${NG_UPSTREAM}) | 参数:${NG_OPTS}"
+		echo_date "启动 chinadns-ng：国内DNS ${CDN}#${DNSC_PORT} | 国外DNS 127.0.0.1#1055(DoH) | 参数:${NG_OPTS}"
 		chinadns-ng ${NG_OPTS} -l ${DNSF_PORT} -c ${CDN}#${DNSC_PORT} -t 127.0.0.1#1055 -g /tmp/gfwlist.txt -m /koolshare/ss/rules/cdn.txt >/dev/null 2>&1 &
 	fi
 
 	#start DoH (https_dns_proxy) - 支持主/备双服务器 + 可走代理
 	if [ "$ss_foreign_dns" == "6" ];then
 		echo_date "开启DoH(https_dns_proxy)，用于dns解析..."
-		# EDNS Client Subnet 标签
-		if [ -n "$ss_basic_server_ip" ];then
-			ipset test chnroute $ss_basic_server_ip > /dev/null 2>&1
-			if [ "$?" != "0" ];then ss_real_server_ip="$ss_basic_server_ip"; else ss_real_server_ip="8.8.8.8"; fi
-		else
-			ss_real_server_ip="8.8.8.8"
-		fi
-		# DoH URL：优先用输入的，否则按预设回退
-		DOH_PRIMARY="${ss_doh_primary}"
-		if [ -z "$DOH_PRIMARY" ];then
-			case "${ss_doh_preset}" in
-				google)   DOH_PRIMARY="https://dns.google/resolve?";;
-				quad9)    DOH_PRIMARY="https://dns.quad9.net:5053/dns-query?ct=application/dns-json&";;
-				adguard)  DOH_PRIMARY="https://dns.adguard-dns.com/resolve?";;
-				*)        DOH_PRIMARY="https://cloudflare-dns.com/dns-query?ct=application/dns-json&";;
-			esac
-		fi
-		# 是否走 socks 代理
-		DOH_PROXY_OPT=""
-		[ "$ss_doh_via_proxy" != "0" ] && DOH_PROXY_OPT="-t socks5h://127.0.0.1:23456"
-		# ECS 选项
-		DOH_ECS_OPT=""
-		[ "$ss_doh_ecs" == "1" ] && DOH_ECS_OPT="-e $ss_real_server_ip/16"
-		DOH_BOOT="-b 8.8.8.8,1.1.1.1,8.8.4.4,1.0.0.1"
 		echo_date "DoH 服务器：${DOH_PRIMARY}"
 		https_dns_proxy -u nobody -p 7913 $DOH_BOOT $DOH_ECS_OPT -r "$DOH_PRIMARY" $DOH_PROXY_OPT -d >/dev/null 2>&1
 	fi
@@ -505,19 +492,12 @@ create_dnsmasq_conf(){
 			# 使用回国模式的时候，ISP dns是国外的，所以这里直接用114取代
 			CDN="114.114.114.114"
 		else
-			if [ -n "$IFIP_DNS1" ];then
-				# 用chnroute去判断运营商DNS是否为局域网(国外)ip地址，有些二级路由的是局域网ip地址，会被ChinaDNS 判断为国外dns服务器，这个时候用114取代之
-				ipset test chnroute $IFIP_DNS1 > /dev/null 2>&1
-				if [ "$?" != "0" ];then
-					# 运营商DNS：ISP_DNS1是局域网(国外)ip
-					CDN="114.114.114.114"
-				else
-					# 运营商DNS：ISP_DNS1是国内ip
-					CDN="$ISP_DNS1"
-				fi
+			if [ -n "$ISP_DNS_AUTO" ];then
+				CDN="$ISP_DNS_AUTO"
+				echo_date "运营商DNS自动获取：${CDN}"
 			else
-				# 运营商DNS：ISP_DNS1不是ip格式，用114取代之
 				CDN="114.114.114.114"
+				echo_date "未获取到可用的运营商DNS，回退到 ${CDN}"
 			fi
 		fi
 	fi
@@ -1598,89 +1578,10 @@ create_trojango_json(){
 
 
 
-create_ss2022_json(){
-	rm -rf "$V2RAY_CONFIG_FILE_TMP"
-	rm -rf "$V2RAY_CONFIG_FILE"
-	if  [ "$ss_basic_type" == "3" ] && [ "$SS2022" == "Y" ]; then
-		echo_date 生成 Shadowsocks 2022 配置文件...
-		 #Shadowsocks 2022 
-		 # inbounds area (23456 for socks5)  
-		cat >"$V2RAY_CONFIG_FILE_TMP" <<-EOF
-		{
-			"log": {
-				"access": "/dev/null",
-				"error": "/tmp/v2ray_log.log",
-				"loglevel": "error"
-			},
-				"inbounds": [
-					{
-						"port": 23456,
-						"listen": "0.0.0.0",
-						"protocol": "socks",
-						"settings": {
-							"auth": "noauth",
-							"udp": true,
-							"ip": "127.0.0.1",
-							"clients": null
-						},
-						"streamSettings": null
-					},
-					{
-						"listen": "0.0.0.0",
-						"port": 3333,
-						"protocol": "dokodemo-door",
-						"settings": {
-							"network": "tcp,udp",
-							"followRedirect": true
-						}
-					}
-				],
-			"outbounds": [
-			  {
-				"protocol": "shadowsocks",
-				"settings": {
-				  "servers": [
-					{
-					  "address": "$(dbus get ss_basic_server)",
-					  "port": $ss_basic_port,
-					  "method": "$ss_basic_method",
-					  "password": "$ss_basic_password"
-					}
-				  ]
-				}
-			  }
-			]
-		}
-		EOF
-	
-		echo_date 解析 Shadowsocks 2022 配置文件...
-		cat "$V2RAY_CONFIG_FILE_TMP" | jq --tab . >"$V2RAY_CONFIG_FILE"
-			
-		echo_date Shadowsocks 2022 配置文件写入成功到"$V2RAY_CONFIG_FILE"
-			
-		cd /koolshare/bin
-		echo_date 测试 Shadowsocks 2022 配置文件.....
-		result=$(xray -test -config="$V2RAY_CONFIG_FILE" | grep "Configuration OK.")
-		if [ -n "$result" ]; then
-			echo_date $result
-			echo_date Shadowsocks 2022 配置文件通过测试!!!
-		else
-			echo_date Shadowsocks 2022 配置文件没有通过测试，请检查设置!!!
-			rm -rf "$V2RAY_CONFIG_FILE_TMP"
-			rm -rf "$V2RAY_CONFIG_FILE"
-			close_in_five
-		fi
-	fi
-}
-
-
-
 start_xray_core() {
 	if [ "$ss_basic_type" == "4" ]; then
 		# Trojan-Go 与 Trojan 均由 Xray 承载，配置由 create_trojango_json / create_trojan_json 分别生成
 		start_trojan
-	elif [ "$SS2022" == "Y" ]; then
-		start_ss2022
 	else
 		start_xray
 	fi
@@ -1729,24 +1630,6 @@ start_trojan() {
 
 
 
-start_ss2022() {
-	# Shadowsocks 2022  start
-	cd /koolshare/bin
-	#export GOGC=30
-	xray run -config=/koolshare/ss/v2ray.json >/dev/null 2>&1 &
-	local ss2022PID
-	local i=10
-	until [ -n "$ss2022PID" ]; do
-		i=$(($i - 1))
-		ss2022PID=$(pidof xray)
-		if [ "$i" -lt 1 ]; then
-			echo_date "Shadowsocks 2022 进程启动失败！"
-			close_in_five
-		fi
-		sleep 1
-	done
-	echo_date Shadowsocks 2022 启动成功，pid：$ss2022PID
-}
 
 write_cron_job(){
 	sed -i '/ssupdate/d' /var/spool/cron/crontabs/* >/dev/null 2>&1
@@ -2463,9 +2346,8 @@ apply_ss(){
 	create_ipset
 	create_dnsmasq_conf
 	# do not re generate json on router start, use old one
-	# Xray-only: VLESS/VMess/SS2022 (type=3), Trojan/Trojan-Go (type=4)
-	[ -z "$WAN_ACTION" ] && [ "$ss_basic_type" = "3" ] && [ "$SS2022" != "Y" ] && create_v2ray_json
-	[ -z "$WAN_ACTION" ] && [ "$ss_basic_type" = "3" ] && [ "$SS2022" == "Y" ] && create_ss2022_json
+	# Xray-only: VLESS/VMess (type=3), Trojan/Trojan-Go (type=4)
+	[ -z "$WAN_ACTION" ] && [ "$ss_basic_type" = "3" ] && create_v2ray_json
 	[ -z "$WAN_ACTION" ] && [ "$ss_basic_type" = "4" ] && echo "$ss_basic_trojan_binary" | grep -q "^Trojan-Go" && create_trojango_json
 	[ -z "$WAN_ACTION" ] && [ "$ss_basic_type" = "4" ] && ! echo "$ss_basic_trojan_binary" | grep -q "^Trojan-Go" && create_trojan_json
 	start_xray_core
