@@ -38,16 +38,21 @@ speed_test_curl(){
 	local result=""
 	local has_timeout=0
 
+	# 注意：本固件的 curl 7.54 不支持 %{exitcode}（7.75 才有），
+	# 因此这里用 curl 的返回码（$?）+ %{http_code}/%{time_total} 自行拼接。
 	curl_probe() {
-		local tag="$1"
-		local timeout_sec="$2"
+		local timeout_sec="$1"
+		local out=""
+		local rc=0
 
-		curl -k -A "$agent" -I "$latency_test_url" -o /dev/null \
+		out=$(curl -k -A "$agent" -I "$latency_test_url" -o /dev/null \
 			--socks5-hostname ${proxy_host}:${proxy_port} \
 			--connect-timeout "$timeout_sec" \
 			--max-time "$timeout_sec" \
-			--write-out "${tag}|%{exitcode}|%{http_code}|%{time_total}\n" \
-			-s 2>/dev/null
+			--write-out "%{http_code}|%{time_total}" \
+			-s 2>/dev/null)
+		rc=$?
+		echo "${rc}|${out}"
 	}
 
 	parse_probe_ms() {
@@ -56,9 +61,9 @@ speed_test_curl(){
 		local http_code=""
 		local time_total=""
 
-		exit_code=$(echo "$line" | awk -F'|' '{print $2}')
-		http_code=$(echo "$line" | awk -F'|' '{print $3}')
-		time_total=$(echo "$line" | awk -F'|' '{print $4}')
+		exit_code=$(echo "$line" | awk -F'|' '{print $1}')
+		http_code=$(echo "$line" | awk -F'|' '{print $2}')
+		time_total=$(echo "$line" | awk -F'|' '{print $3}')
 
 		if [ "$exit_code" = "28" ]; then
 			echo "timeout"
@@ -123,27 +128,27 @@ speed_test_curl(){
 	}
 
 	# 1) warmup：只预热，不计分
-	raw=$(curl_probe "warm" "$warm_timeout")
+	raw=$(curl_probe "$warm_timeout")
 	if [ "$(parse_probe_ms "$raw")" = "timeout" ]; then
 		has_timeout=1
 	fi
 
 	# 2) score1
-	raw=$(curl_probe "score1" "$score_timeout")
+	raw=$(curl_probe "$score_timeout")
 	score1_ms=$(parse_probe_ms "$raw")
 	if [ "$score1_ms" = "timeout" ]; then
 		has_timeout=1
 	fi
 
 	# 3) score2
-	raw=$(curl_probe "score2" "$retry_timeout")
+	raw=$(curl_probe "$retry_timeout")
 	score2_ms=$(parse_probe_ms "$raw")
 	if [ "$score2_ms" = "timeout" ]; then
 		has_timeout=1
 	fi
 
 	# 4) score3（新增）
-	raw=$(curl_probe "score3" "$retry_timeout")
+	raw=$(curl_probe "$retry_timeout")
 	score3_ms=$(parse_probe_ms "$raw")
 	if [ "$score3_ms" = "timeout" ]; then
 		has_timeout=1
@@ -498,7 +503,8 @@ create_v2ray_json(){
 		local xhttp_host=$(eval echo \$ssconf_basic_v2ray_network_host_$nu)
 		local xhttp_mode=$(eval echo \$ssconf_basic_v2ray_xhttp_mode_$nu)
 		[ -z "$xhttp_mode" ] && xhttp_mode="auto"
-		local xhttp_extra=$(eval echo \$ssconf_basic_v2ray_xhttp_extra_$nu)
+		# 注意：xhttp extra 是 JSON，不能走 eval echo（会把双引号吃掉导致 JSON 非法）
+		local xhttp_extra=$(dbus get ssconf_basic_v2ray_xhttp_extra_$nu)
 		[ -z "$xhttp_extra" ] && xhttp_extra='{}'
 		printf '%s' "$xhttp_extra" | /koolshare/bin/jq -e . >/dev/null 2>&1 || xhttp_extra='{}'
 		local xhttp=$(/koolshare/bin/jq -cn --arg p "$xhttp_path" --arg h "$xhttp_host" --arg m "$xhttp_mode" --argjson e "$xhttp_extra" '
@@ -761,66 +767,18 @@ create_trojango_json(){
 
 
 
-create_ss2022_json(){
-	rm -f /tmp/tmp_v2ray.json
-		 #Shadowsocks 2022 
-		 # inbounds area (23458 for socks5)  
-		cat > /tmp/tmp_v2ray.json <<-EOF
-		{
-			"log": {
-				"access": "/dev/null",
-				"error": "/tmp/v2ray_webtest_log.log",
-				"loglevel": "error"
-			},
-				"inbounds": [
-					{
-						"port": 23458,
-						"listen": "0.0.0.0",
-						"protocol": "socks",
-						"settings": {
-							"auth": "noauth",
-							"udp": false,
-							"ip": "127.0.0.1",
-							"clients": null
-						},
-						"streamSettings": null
-					}
-				],
-			"outbounds": [
-			  {
-				"protocol": "shadowsocks",
-				"settings": {
-				  "servers": [
-					{
-					  "address": "$array1",
-					  "port": $array2,
-					  "method": "$array4",
-					  "password": "$array3"
-					}
-				  ]
-				}
-			  }
-			]
-		}
-		EOF
-}
 
 start_webtest(){
 	array1=`dbus get ssconf_basic_server_$nu`
 	array2=`dbus get ssconf_basic_port_$nu`
 	array3=`dbus get ssconf_basic_password_$nu|base64_decode`
-	array4=`dbus get ssconf_basic_method_$nu`
 	array11=`dbus get ssconf_basic_mode_$nu`
 	array12=`dbus get ssconf_basic_type_$nu`
+	array13=`dbus get ssconf_basic_v2ray_protocol_$nu`
 	array14=`dbus get ssconf_basic_trojan_binary_$nu`
 
-	SS2022_webtest="N"
-	case $array4 in
-		2022-blake3-aes-128-gcm|2022-blake3-aes-256-gcm|2022-blake3-chacha20-poly1305) SS2022_webtest="Y";;
-	esac
-
 	if [ "$array11" == "1" ] || [ "$array11" == "2" ] || [ "$array11" == "3" ] || [ "$array11" == "5" ];then
-		if [ "$array12" == "3" ] && [ "$SS2022_webtest" != "Y" ];then
+		if [ "$array12" == "3" ];then
 			create_v2ray_json
 			xray run -config=/tmp/tmp_v2ray.json >/dev/null 2>&1 &
 			local i=0
@@ -835,12 +793,6 @@ start_webtest(){
 			fi
 			speed_test_curl
 			kill -9 `ps|grep 'xray' |grep 'tmp_v2ray'|awk '{print $1}'` >/dev/null 2>&1
-			rm -f /tmp/tmp_v2ray.json /tmp/v2ray_webtest_log.log
-		elif [ "$array12" == "3" ] && [ "$SS2022_webtest" == "Y" ];then
-			create_ss2022_json
-			xray run -config=/tmp/tmp_v2ray.json >/dev/null 2>&1 &
-			speed_test_curl
-			kill -9 `ps|grep xray|grep 'tmp_v2ray'|awk '{print $1}'` >/dev/null 2>&1
 			rm -f /tmp/tmp_v2ray.json /tmp/v2ray_webtest_log.log
 		elif [ "$array12" == "4" -a "$array14" == "Trojan" ];then
 			create_trojan_json

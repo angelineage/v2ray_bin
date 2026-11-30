@@ -7,10 +7,8 @@ eval `dbus export ss`
 source /koolshare/scripts/base.sh
 alias echo_date='echo 【$(TZ=UTC-8 date -R +%Y年%m月%d日\ %X)】:'
 
-case $ss_binary_update in
-2) core_bin="xray" ;;
-*) core_bin="xray" ;;
-esac
+# Xray-only：内核固定为 xray
+core_bin="xray"
 
 get_bin_version() {
 	${core_bin} -version 2>/dev/null | head -n 1 | cut -d " " -f2 | sed 's/v//g'
@@ -18,9 +16,9 @@ get_bin_version() {
 
 V2RAY_CONFIG_FILE="/koolshare/ss/v2ray.json"
 
-url_main="https://raw.githubusercontent.com/cary-sas/v2ray_bin/main/380_armv5/$core_bin"
+url_main="https://raw.githubusercontent.com/angelineage/v2ray_bin/main/380_armv5/$core_bin"
 url_back=""
-socksopen_b=`netstat -nlp|grep -w 23456|grep -E "local|xray"`
+socksopen_b=`netstat -nlp|grep -w 23456|grep -E "xray"`
 if [ -n "$socksopen_b" ] && [ "$ss_basic_online_links_goss" == "1" ];then
 	echo_date "代理有开启，将使用代理网络..."
 	alias curlxx='curl --connect-timeout 8 -k --socks5-hostname 127.0.0.1:23456 '

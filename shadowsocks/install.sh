@@ -54,19 +54,14 @@ rm -rf /koolshare/ss/*
 rm -rf /koolshare/scripts/ss_*
 rm -rf /koolshare/webs/Main_Ss*
 cd /koolshare/bin && rm -f $TARGET_BIN && cd /tmp
-rm -rf /koolshare/res/layer
-rm -rf /koolshare/res/shadowsocks.css
-rm -rf /koolshare/res/icon-shadowsocks.png
-rm -rf /koolshare/res/ss-menu.js
-rm -rf /koolshare/res/all.png
-rm -rf /koolshare/res/gfwlist.png
-rm -rf /koolshare/res/chn.png
-rm -rf /koolshare/res/game.png
-rm -rf /koolshare/res/shadowsocks.css
-rm -rf /koolshare/res/gameV2.png
+# 清掉插件使用的图片/样式，避免旧版本残留
+RES_FILES="all.png chn.png game.png gameV2.png gfw.png icon-shadowsocks.png shadowsocks.css ss-menu.js"
+cd /koolshare/res && rm -rf $RES_FILES layer && cd /tmp
+# 清掉已废弃的历史文件（ss_proc_status.htm、旧 socks5 启动项等）
 rm -rf /koolshare/res/ss_proc_status.htm
+rm -rf /koolshare/res/gfwlist.png
+find /koolshare/init.d/ -name "*socks5.sh" 2>/dev/null | xargs rm -rf
 rm -rf /koolshare/init.d/S89Socks5.sh
-find /koolshare/init.d/ -name "*socks5.sh" | xargs rm -rf
 
 echo_date 开始复制文件！
 cd /tmp
@@ -107,7 +102,6 @@ echo_date 创建一些二进制文件的软链接！
 [ ! -L "/koolshare/bin/shuf" ] && ln -sf /koolshare/bin/koolbox /koolshare/bin/shuf
 [ ! -L "/koolshare/bin/netstat" ] && ln -sf /koolshare/bin/koolbox /koolshare/bin/netstat
 [ ! -L "/koolshare/bin/base64_decode" ] && ln -s /koolshare/bin/base64_encode /koolshare/bin/base64_decode
-[ ! -L "/koolshare/init.d/S99socks5.sh" ] && ln -sf /koolshare/scripts/ss_socks5.sh /koolshare/init.d/S99socks5.sh
 
 echo_date 设置一些默认值
 [ -z "$ss_dns_china" ] && dbus set ss_dns_china=11

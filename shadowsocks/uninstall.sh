@@ -21,18 +21,11 @@ rm -rf /koolshare/ss/*
 rm -rf /koolshare/scripts/ss_*
 rm -rf /koolshare/webs/Main_Ss*
 cd /koolshare/bin && rm -f $TARGET_BIN && cd /tmp
-rm -rf /koolshare/res/layer
-rm -rf /koolshare/res/shadowsocks.css
-rm -rf /koolshare/res/icon-shadowsocks.png
-rm -rf /koolshare/res/ss-menu.js
-rm -rf /koolshare/res/all.png
-rm -rf /koolshare/res/gfwlist.png
-rm -rf /koolshare/res/chn.png
-rm -rf /koolshare/res/game.png
-rm -rf /koolshare/res/shadowsocks.css
-rm -rf /koolshare/res/gameV2.png
+RES_FILES="all.png chn.png game.png gameV2.png gfw.png icon-shadowsocks.png shadowsocks.css ss-menu.js"
+cd /koolshare/res && rm -rf $RES_FILES layer && cd /tmp
 rm -rf /koolshare/res/ss_proc_status.htm
-rm -rf /koolshare/init.d/S89Socks5.sh
+rm -rf /koolshare/res/gfwlist.png
+find /koolshare/init.d/ -name "*socks5.sh" 2>/dev/null | xargs rm -rf
 
 # remove start up command
 sed -i '/ssconfig.sh/d' /koolshare/scripts/wan-start >/dev/null 2>&1

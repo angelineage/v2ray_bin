@@ -37,11 +37,7 @@ get_dns_name() {
 			echo "dns2socks"
 		;;
 		4)
-			if [ -n "$ss_basic_rss_obfs" ];then
-				echo "ssr-tunnel"
-			else
-				echo "ss-tunnel"
-			fi
+			echo "dns2socks（旧ss-tunnel已回退）"
 		;;
 		5)
 			echo "chinadns1 + dns2socks上游"
@@ -53,7 +49,7 @@ get_dns_name() {
 			echo "v2ray dns"
 		;;
 		8)
-			echo "koolgame内置"
+			echo "直连"
 		;;
 		10)
 			echo "ChinaDNS-NG"
@@ -146,7 +142,7 @@ check_status(){
 		[ -n "$DNS2SOCKS" ] && echo "dns2socks	工作中	pid：$DNS2SOCKS" || echo "dns2socks	未运行"
 		[ -n "$CHINADNSNG" ] && echo "ChinaDNS-NG	工作中	pid：$CHINADNSNG" || echo "ChinaDNS-NG	未运行"
 	elif [ "$ss_foreign_dns" == "4" ];then
-		echo "ss-tunnel 已移除，请改用 dns2socks"
+		[ -n "$DNS2SOCKS" ] && echo "dns2socks	工作中	pid：$DNS2SOCKS" || echo "dns2socks	未运行"
 	fi
 	[ -n "$DMQ" ] && echo "dnsmasq		工作中	pid：$DMQ" || echo "dnsmasq	未运行"
 

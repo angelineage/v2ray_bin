@@ -561,18 +561,6 @@ update_trojan_config(){
 
 
 ##################################################################################################
-# Hysteria2 节点添加解析并更新
-##################################################################################################
-
-
-
-##################################################################################################
-# AnyTLS 节点添加解析并更新
-##################################################################################################
-
-
-
-##################################################################################################
 # vless 节点添加解析并更新
 ##################################################################################################
 
@@ -785,11 +773,7 @@ del_none_exist(){
 			do 
 			if [ -n "`dbus get ssconf_basic_name_$localindex`" ]; then
 				echo_date 删除节点：`dbus get ssconf_basic_name_$localindex` ，因为该节点在订阅服务器上已经不存在...
-				if [ "`dbus get ssconf_basic_type_$localindex`" = "0" ];then	#ss
-					let delnum1+=1
-				elif [ "`dbus get ssconf_basic_type_$localindex`" = "1" ];then	#ssr
-					let delnum2+=1
-				elif [ "`dbus get ssconf_basic_type_$localindex`" = "3" ] && [ "`dbus get ssconf_basic_v2ray_protocol_$localindex`" = "vmess" ];then	 #vmess
+				if [ "`dbus get ssconf_basic_type_$localindex`" = "3" ] && [ "`dbus get ssconf_basic_v2ray_protocol_$localindex`" = "vmess" ];then	 #vmess
 					let delnum3+=1
 				elif [ "`dbus get ssconf_basic_type_$localindex`" = "3" ] && [ "`dbus get ssconf_basic_v2ray_protocol_$localindex`" = "vless" ];then	 #vless
 					let delnum5+=1
@@ -797,10 +781,8 @@ del_none_exist(){
 					let delnum4+=1
 				elif [ "`dbus get ssconf_basic_type_$localindex`" = "4" ] && [ "`dbus get ssconf_basic_trojan_binary_$localindex`" = "Trojan-Go" ];then	 #trojan go
 					let delnum6+=1
-				elif [ "`dbus get ssconf_basic_type_$localindex`" = "4" ] && [ "`dbus get ssconf_basic_trojan_binary_$localindex`" = "Hysteria2" ];then	 #Hysteria2
-					let delnum7+=1	
-				elif [ "`dbus get ssconf_basic_type_$localindex`" = "4" ] && [ "`dbus get ssconf_basic_trojan_binary_$localindex`" = "AnyTLS" ];then	 #AnyTLS
-					let delnum8+=1
+				else
+					let delnum+=1
 				fi
 				
 					dbus remove ssconf_basic_group_$localindex
@@ -979,21 +961,8 @@ open_socks_23456(){
 
 get_type_name() {
 	case "$1" in
-		0)
-			echo "SS"
-		;;
-		1)
-			echo "SSR"
-		;;
-		2)
-			echo "koolgame"
-		;;
-		3)
-			echo "v2ray"
-		;;
-		4)
-			echo "trojan"
-		;;
+		4) echo "trojan" ;;
+		*) echo "xray" ;;
 	esac
 }
 
@@ -1010,7 +979,7 @@ get_oneline_rule_now(){
 	
 	if [ "$ss_basic_online_links_goss" == "1" ];then
 		open_socks_23456
-		socksopen_b=`netstat -nlp|grep -w 23456|grep -E "local|xray|naive|hysteria|anytls"`
+		socksopen_b=`netstat -nlp|grep -w 23456|grep -E "xray"`
 		if [ -n "$socksopen_b" ];then
 			echo_date "使用$(get_type_name $ss_basic_type)提供的socks代理网络下载..."
 			curl -k --connect-timeout 8 -s -A "v2rayN" -L --socks5-hostname 127.0.0.1:23456 $ssr_subscribe_link > /tmp/ssr_subscribe_file.txt
@@ -1064,7 +1033,7 @@ get_oneline_rule_now(){
 
 
 		NODE_NU_online=$(</tmp/ssr_subscribe_file_temp1.txt grep -cE '^vless://|^vmess://|^trojan://')
-		echo_date "检测到ShadowSocks节点格式，共计${NODE_NU_online}个节点..."
+		echo_date "检测到Xray节点格式，共计${NODE_NU_online}个节点..."
 
 		if [  "$NODE_NU_online" = "0" ] ; then
 			return 3
@@ -1081,7 +1050,7 @@ get_oneline_rule_now(){
 			# 提取节点
 			grep -E '^vless://|^vmess://|^trojan://' /tmp/ssr_subscribe_file_temp1.txt >  /tmp/ssr_subscribe_file_temp2.txt &&  mv  /tmp/ssr_subscribe_file_temp2.txt  /tmp/ssr_subscribe_file_temp1.txt
 
-			# 检测ss ssr vmess trojan vless trojan-go hysteria2 anytls
+			# 检测 vmess / vless / trojan / trojan-go
 			while read -r line
 			do 
 				link=""
@@ -1116,12 +1085,6 @@ get_oneline_rule_now(){
 			ONLINE_GET=$(dbus list ssconf_basic_|grep _group_|wc -l) || 0
 			
 			echo_date "本次更新订阅来源 【$group】:"
-			 if [ "${addnum1}${updatenum1}${delnum1}" != "000" ];then 
-			 echo_date " 新增SS节点 $addnum1 个，修改 $updatenum1 个，删除 $delnum1 个；"
-			 fi
-			 if [ "${addnum2}${updatenum2}${delnum2}" != "000" ];then 
-			 echo_date " 新增SSR节点 $addnum2 个，修改 $updatenum2 个，删除 $delnum2 个；"
-			 fi
 			 if [ "${addnum3}${updatenum3}${delnum3}" != "000" ];then 
 			 echo_date " 新增VMESS节点 $addnum3 个，修改 $updatenum3 个，删除 $delnum3 个；"
 			 fi
@@ -1134,14 +1097,8 @@ get_oneline_rule_now(){
 			 if [ "${addnum6}${updatenum6}${delnum6}" != "000" ];then 
 			 echo_date " 新增Trojan-Go节点 $addnum6 个，修改 $updatenum6 个，删除 $delnum6 个；"
 			 fi
-			 if [ "${addnum7}${updatenum7}${delnum7}" != "000" ];then 
-			 echo_date " 新增Hysteria2节点 $addnum7 个，修改 $updatenum7 个，删除 $delnum7 个；"
-			 fi
-			 if [ "${addnum8}${updatenum8}${delnum8}" != "000" ];then
-			 echo_date " 新增AnyTLS节点 $addnum8 个，修改 $updatenum8 个，删除 $delnum8 个；"
-			 fi
-			echo_date "现共有手动添加的ShadowSocks节点：$USER_ADD 个；"
-			echo_date "现共有来自订阅的ShadowSocks节点：$ONLINE_GET 个；"
+			echo_date "现共有手动添加的节点：$USER_ADD 个；"
+			echo_date "现共有来自订阅的节点：$ONLINE_GET 个；"
 			echo_date "在线订阅列表更新完成!"	
 		fi
 	else
@@ -1183,9 +1140,9 @@ start_update(){
 		echo_date "				服务器订阅程序(Shell by stones & sadog)"
 		echo_date "==================================================================="
 		echo_date "从 $url 获取订阅..."
-		addnum=0 ; addnum1=0 ; addnum2=0 ; addnum3=0 ; addnum4=0 ; addnum5=0; addnum6=0; addnum7=0; addnum8=0
-		updatenum=0 ; updatenum1=0 ; updatenum2=0 ; updatenum3=0 ; updatenum4=0 ; updatenum5=0; updatenum6=0; updatenum7=0; updatenum8=0
-		delnum=0 ; delnum1=0 ; delnum2=0 ; delnum3=0 ; delnum4=0 ; delnum5=0; delnum6=0; delnum7=0; delnum8=0
+		addnum=0 ; addnum3=0 ; addnum4=0 ; addnum5=0 ; addnum6=0
+		updatenum=0 ; updatenum3=0 ; updatenum4=0 ; updatenum5=0 ; updatenum6=0
+		delnum=0 ; delnum3=0 ; delnum4=0 ; delnum5=0 ; delnum6=0
 		
 		get_oneline_rule_now "$url"
 
@@ -1501,7 +1458,7 @@ case $ss_online_action in
 	unset_lock
 	;;
 4)
-	# 通过链接添加ss:// ssr:// vmess:// trojan:// vless:// trojan-go:// hysteria2:// hy2:// anytls://
+	# 通过链接添加 vmess:// vless:// trojan:// trojan-go://
 	set_lock
 	detect
 	add
