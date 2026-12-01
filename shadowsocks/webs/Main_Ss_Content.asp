@@ -1885,24 +1885,16 @@ function updatelist(action) {
 }
 
 function version_show() {
+	var local = (db_ss["ss_basic_version_local"] || "").replace(/-xray-only$/, "");
+	$("#ss_version_show").html("<a class='hintstyle' href='javascript:void(12);' onclick='openssHint(12)'><i>当前版本：" + (local || "未知") + "</i></a>");
 	$.ajax({
-		url: 'https://raw.githubusercontent.com/cary-sas/v2ray_bin/main/380_armv5_packge/config.json.js',
+		url: 'https://raw.githubusercontent.com/angelineage/v2ray_bin/main/380_armv5_packge/latest.txt',
 		type: 'GET',
-		dataType: 'json',
+		dataType: 'text',
 		success: function(res) {
-			if (typeof(res["version"]) != "undefined" && res["version"].length > 0) {
-				if (res["version"] == db_ss["ss_basic_version_local"]) {
-					$("#ss_version_show").html("<a class='hintstyle' href='javascript:void(12);' onclick='openssHint(12)'><i>当前版本：" + db_ss['ss_basic_version_local'] + "</i></a>");
-				} else {
-					if (typeof(db_ss["ss_basic_version_local"]) != "undefined") {
-					    if (res["version"] > db_ss["ss_basic_version_local"]) {
-						    $("#ss_version_show").html("<a class='hintstyle' href='javascript:void(12);' onclick='openssHint(12)'><i>当前版本：" + db_ss['ss_basic_version_local'] + "</i></a>");
-						    $("#updateBtn").html("<i>升级到：" + res.version + "</i>");
-					    }
-					} else {
-						$("#ss_version_show").html("<a class='hintstyle' href='javascript:void(12);' onclick='openssHint(12)'><i>当前版本：未知</i></a>");
-					}
-				}
+			var latest = $.trim(res || "").split(/\r?\n/)[0].replace(/-xray-only$/, "");
+			if (latest && local && latest != local) {
+				$("#updateBtn").html("<i>升级到：" + latest + "</i>");
 			}
 		}
 	});

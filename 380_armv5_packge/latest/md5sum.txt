@@ -1,1 +1,1 @@
-476f52ca4754c6e75ae6e923c96cfceb1a20641457ecd8eecd703e337182fefb  shadowsocks.tar.gz
+926be6e768fe845645ff7b202a16212aba679425b60015f12dd78d8aa9ef9ba6  shadowsocks.tar.gz

@@ -129,13 +129,13 @@ function getAllConfigs() {
 
 		// trojan 节点：trojan_binary 字段存在
 		obj.trojan = isDefined(db_ss[p + "_trojan_binary_" + field]);
-		obj.trojan_binary = db_ss[p + "_trojan_binary_" + field] || ""; // Trojan / Trojan-Go / Hysteria2
+		obj.trojan_binary = db_ss[p + "_trojan_binary_" + field] || ""; // Trojan / Trojan-Go
 		obj.trojan_sni = db_ss[p + "_trojan_sni_" + field] || "";
 
 		obj.password_b64 = db_ss[p + "_password_" + field] || "";
 		obj.password = obj.password_b64 ? base64DecodeMaybe(obj.password_b64) : "";
 
-		// 仅展示可聚合：VLESS/VMESS/TROJAN（排除 Trojan-Go/Hysteria2）
+		// 仅展示可聚合：VLESS/VMESS/TROJAN（排除 Trojan-Go）
 		obj.support_xagg = false;
 		obj.proto_label = "";
 

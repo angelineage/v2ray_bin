@@ -521,8 +521,8 @@ create_dnsmasq_conf(){
 
 	# 总结
 	# 国内优先模式，使用gfwlist，不用cdn.conf，国内cdn好，国外cdn差，路由器负担小
-	# 国外优先模式，不用gfwlist，使用cdn.conf，国内cdn好，国外cdn好，路由器负担大（dns2socks ss-tunnel，cdns）
-	# 国外优先模式，如果dns自带了国内cdn，不用gfwlist，不用cdn.conf，国内cdn好，国外cdn好，路由器负小（chinadns1 chinadns2）
+	# 国外优先模式：纯 DoH 方案用 cdn.conf 补充国内 CDN 解析
+	# ChinaDNS-NG+DoH 自带国内判定，无需 cdn.conf
 
 	# 使用场景 
 	# 1.1 gfwlist模式：该模式的特点就是只有gfwlist内的网站走代理，所以dns部分也应该是相同的策略，即国内优先模式。
