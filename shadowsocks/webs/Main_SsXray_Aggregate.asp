@@ -1,6 +1,7 @@
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 <html xmlns="http://www.w3.org/1999/xhtml">
 <head>
+<meta id="plugin_firmware_version" content='<% nvram_get("extendno"); %>' />
 <meta http-equiv="X-UA-Compatible" content="IE=Edge"/>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 <meta HTTP-EQUIV="Pragma" CONTENT="no-cache"/>
@@ -22,7 +23,7 @@
 <script type="text/javascript" src="/switcherplugin/jquery.iphone-switch.js"></script>
 <script type="text/javascript" src="/client_function.js"></script>
 <script type="text/javascript" src="/help.js"></script>
-<script type="text/javascript" src="/res/ss-menu.js"></script>
+<script type="text/javascript" src="/res/ss-menu.js?v=help-hover-1"></script>
 <script type="text/javascript" src="/dbconf?p=ss&v=Wed, 04 Feb 2026 17:09:33 +0800(201072 secs since boot)"></script>
 
 <style>

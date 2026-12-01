@@ -64,8 +64,8 @@ perpare(){
 	[ "$ss_dns_china" == "5" ] && CDN="114.114.115.115"
 	[ "$ss_dns_china" == "6" ] && CDN="1.2.4.8"
 	[ "$ss_dns_china" == "7" ] && CDN="210.2.4.8"
-	[ "$ss_dns_china" == "8" ] && CDN="112.124.47.27"
-	[ "$ss_dns_china" == "9" ] && CDN="114.215.126.16"
+	[ "$ss_dns_china" == "8" ] && CDN="117.50.11.11"
+	[ "$ss_dns_china" == "9" ] && CDN="117.50.22.22"
 	[ "$ss_dns_china" == "10" ] && CDN="180.76.76.76"
 	[ "$ss_dns_china" == "11" ] && CDN="119.29.29.29"
 	[ "$ss_dns_china" == "12" ] && {

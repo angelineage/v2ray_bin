@@ -1,6 +1,7 @@
 ﻿<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
 <html xmlns="http://www.w3.org/1999/xhtml">
 <head>
+<meta id="plugin_firmware_version" content='<% nvram_get("extendno"); %>' />
 <meta http-equiv="X-UA-Compatible" content="IE=Edge"/>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 <meta HTTP-EQUIV="Pragma" CONTENT="no-cache"/>
@@ -23,7 +24,7 @@
 <script type="text/javascript" src="/switcherplugin/jquery.iphone-switch.js"></script>
 <script type="text/javascript" src="/client_function.js"></script>
 <script type="text/javascript" src="/help.js"></script>
-<script type="text/javascript" src="/res/ss-menu.js"></script>
+<script type="text/javascript" src="/res/ss-menu.js?v=help-hover-1"></script>
 <script type="text/javascript" src="/dbconf?p=ss&v=<% uptime(); %>"></script>
 <script>
 var isMenuopen = 0;
@@ -60,6 +61,10 @@ showhide = function(element, sh){
 function init() {
 	show_menu(menu_hook);
 	update_ss_ui(db_ss);
+	if (db_ss["ss_foreign_dns"] != "6" && db_ss["ss_foreign_dns"] != "10") {
+		E("ss_foreign_dns").value = "10";
+	}
+	update_visibility();
 	loadAllConfigs();
 	decode_show();
 	toggle_func();
@@ -83,8 +88,9 @@ function detect(){
 	var jff2_scripts="<% nvram_get("jffs2_scripts"); %>";
 	var sw_mode="<% nvram_get("sw_mode"); %>";
 	var dnsfilter_enable="<% nvram_get("dnsfilter_enable"); %>";
-	var fw_version="<% nvram_get("extendno"); %>";
-	var fw_version=parseFloat("<% nvram_get("extendno"); %>".split("X")[1]).toFixed(1);
+	var fw_version_raw="<% nvram_get("extendno"); %>";
+	var fw_version=parseFloat(fw_version_raw.split("X")[1]);
+	if (!isNaN(fw_version)) fw_version=fw_version.toFixed(1);
 	if(jff2_scripts != 1){ //没有开启 JFFS scripts选项
 		hide_elem();
 		E("warn_msg_1").style.display = "";
@@ -251,19 +257,19 @@ function save() {
 	//define dbus object to save
 	var dbus = {};
 	//key define
-	var params_input = ["ssconf_basic_node", "ss_basic_mode", "ss_basic_server", "ss_basic_port", "ssconf_basic_test_node", "ssconf_basic_test_domain", "ss_dns_china", "ss_dns_china_user", "ss_foreign_dns", "ss_chinadnsng_cache", "ss_chinadnsng_cache_stale", "ss_chinadnsng_verdict_cache", "ss_chinadnsng_cache_refresh", "ss_chinadnsng_timeout", "ss_chinadnsng_repeat", "ss_chinadnsng_default_tag", "ss_doh_preset", "ss_doh_primary", "ss_basic_rule_update", "ss_basic_rule_update_time", "ssr_subscribe_mode", "ss_basic_online_links_goss", "ss_basic_node_update", "ss_basic_node_update_day", "ss_basic_node_update_hr", "ss_base64_links", "ss_basic_refreshrate", "ss_acl_default_port", "ss_online_action", "ss_acl_default_mode", "ss_basic_v2ray_uuid", "ss_basic_v2ray_alterid", "ss_basic_v2ray_protocol", "ss_basic_v2ray_security", "ss_basic_v2ray_network", "ss_basic_v2ray_headtype_tcp", "ss_basic_v2ray_headtype_kcp", "ss_basic_v2ray_network_host", "ss_basic_v2ray_serviceName", "ss_basic_v2ray_network_path", "ss_basic_v2ray_xhttp_mode", "ss_basic_v2ray_xhttp_extra", "ss_basic_v2ray_network_tlshost", "ss_basic_trojan_sni", "ss_basic_trojan_binary", "ss_basic_trojan_network", "ss_basic_fingerprint", "ss_basic_v2ray_network_flow", "ss_basic_v2ray_network_security", "ss_basic_v2ray_mux_concurrency", "ss_basic_xray_publicKey", "ss_basic_xray_shortId", "ss_reboot_check", "ss_basic_week", "ss_basic_day", "ss_basic_inter_min", "ss_basic_inter_hour", "ss_basic_inter_day", "ss_basic_inter_pre", "ss_basic_time_hour", "ss_basic_time_min", "ss_basic_tri_reboot_time", "ss_basic_tri_reboot_policy", "ss_basic_dnsmasq_fastlookup", "ss_basic_server_resolver", "ss_basic_server_resolver_user"];
+	var params_input = ["ssconf_basic_node", "ss_basic_mode", "ss_basic_server", "ss_basic_port", "ssconf_basic_test_node", "ssconf_basic_test_domain", "ss_dns_china", "ss_dns_china_user", "ss_foreign_dns", "ss_chinadnsng_cache", "ss_chinadnsng_cache_stale", "ss_chinadnsng_verdict_cache", "ss_chinadnsng_cache_refresh", "ss_chinadnsng_timeout", "ss_chinadnsng_repeat", "ss_chinadnsng_default_tag", "ss_doh_preset", "ss_doh_primary", "ss_basic_rule_update", "ss_basic_rule_update_time", "ssr_subscribe_mode", "ss_basic_online_links_goss", "ss_basic_node_update", "ss_basic_node_update_day", "ss_basic_node_update_hr", "ss_base64_links", "ss_acl_default_port", "ss_online_action", "ss_acl_default_mode", "ss_basic_v2ray_uuid", "ss_basic_v2ray_alterid", "ss_basic_v2ray_protocol", "ss_basic_v2ray_security", "ss_basic_v2ray_network", "ss_basic_v2ray_headtype_tcp", "ss_basic_v2ray_headtype_kcp", "ss_basic_v2ray_network_host", "ss_basic_v2ray_serviceName", "ss_basic_v2ray_network_path", "ss_basic_v2ray_xhttp_mode", "ss_basic_v2ray_xhttp_extra", "ss_basic_v2ray_network_tlshost", "ss_basic_trojan_sni", "ss_basic_trojan_binary", "ss_basic_trojan_network", "ss_basic_fingerprint", "ss_basic_v2ray_network_flow", "ss_basic_v2ray_network_security", "ss_basic_v2ray_mux_concurrency", "ss_basic_xray_publicKey", "ss_basic_xray_shortId", "ss_reboot_check", "ss_basic_week", "ss_basic_day", "ss_basic_inter_min", "ss_basic_inter_hour", "ss_basic_inter_day", "ss_basic_inter_pre", "ss_basic_time_hour", "ss_basic_time_min", "ss_basic_tri_reboot_time", "ss_basic_tri_reboot_policy", "ss_basic_dnsmasq_fastlookup", "ss_basic_server_resolver", "ss_basic_server_resolver_user"];
 	var params_check = ["ss_basic_enable", "ss_basic_gfwlist_update", "ss_basic_chnroute_update", "ss_basic_cdn_update", "ss_basic_v2ray_use_json", "ss_basic_v2ray_mux_enable", "ss_basic_allowinsecure", "ss_basic_fragment", "ss_basic_dns_hijack", "ss_basic_udp_sync", "ss_chinadnsng_noipv6", "ss_chinadnsng_chnfirst", "ss_chinadnsng_reuseport", "ss_chinadnsng_noip", "ss_chinadnsng_verbose", "ss_doh_via_proxy", "ss_doh_ecs"];
 	var params_base64_a = ["ss_dnsmasq", "ss_wan_white_ip", "ss_wan_white_domain", "ss_wan_black_ip", "ss_wan_black_domain", "ss_online_links"];
 	var params_base64_b = ["ss_basic_password", "ss_basic_custom"];
 	// collect data from input
 	for (var i = 0; i < params_input.length; i++) {
-		if (E(params_input[i])) {
-			dbus[params_input[i]] = E(params_input[i]).value;
-		}
+		var input = document.getElementById(params_input[i]);
+		if (input) dbus[params_input[i]] = input.value;
 	}
-	// collect data from checkbox
+	// Missing controls must not overwrite stored settings via the compatibility stub.
 	for (var i = 0; i < params_check.length; i++) {
-		dbus[params_check[i]] = E(params_check[i]).checked ? '1' : '0';
+		var checkbox = document.getElementById(params_check[i]);
+		if (checkbox) dbus[params_check[i]] = checkbox.checked ? '1' : '0';
 	}
 	// data need base64 encode:format a with "."
 	for (var i = 0; i < params_base64_a.length; i++) {
@@ -435,7 +441,6 @@ function save() {
 			post_dbus[key] = dbus[key];
 		}
 	}
-	console.log("post_dbus", post_dbus);
 	post_dbus["SystemCmd"] = "ss_config.sh";
 	post_dbus["action_mode"] = " Refresh ";
 	post_dbus["current_page"] = "Main_Ss_Content.asp";
@@ -798,9 +803,9 @@ function update_visibility() {
 	showhide("ss_basic_tri_reboot_time_note", (g != "0"));
 	showhide("ss_basic_tri_reboot_policy", (g != "0"));
 	if(f == "6"){
-		$("#ss_foreign_dns_note").html('纯 DoH：所有查询经代理到 DoH 服务器，配置简单；国内 CDN 由 dnsmasq 的 cdn.conf 分流。');
+		$("#ss_foreign_dns_note").text('纯 DoH：交由国外上游的查询使用 DoH，可选直连或经代理；国内优先模式仍使用国内 DNS。');
 	}else{
-		$("#ss_foreign_dns_note").html('ChinaDNS-NG：国内域名用运营商 DNS 直连，国外域名走 DoH（HTTPS/TCP），兼容 XHTTP 节点；内置缓存与污染校验。推荐。');
+		$("#ss_foreign_dns_note").text('ChinaDNS-NG + DoH：国内上游使用所选的国内 DNS，国外上游使用 DoH，可选直连或经代理。');
 	}
 }
 
@@ -1129,12 +1134,8 @@ function Add_profile() { //点击节点页面内添加节点动作
 	E("ss_node_table_fingerprint").value = "";
 	E("ss_node_table_v2ray_network_security").value = "none";
 	E("ss_node_table_v2ray_headtype_tcp").value = "none";
-	E("ssTitle").style.display = "";
-	E("ssrTitle").style.display = "";
-	E("gamev2Title").style.display = "";
 	E("v2rayTitle").style.display = "";
 	E("trojanTitle").style.display = "";
-	E("naiveTitle").style.display = "";
 	E("add_node").style.display = "";
 	E("edit_node").style.display = "none";
 	E("continue_add").style.display = "";
@@ -1370,9 +1371,9 @@ function add_ss_node_conf(flag) { //点击添加按钮动作
 				E("ss_node_table_trojan_sni").value = "";	
 				E("ss_node_table_v2ray_network_tlshost").value = ""; 
 				E("ss_node_table_v2ray_network_flow").value = "";
-				E("ss_node_table_allowinsecure").value = "0";
-				E("ss_node_table_fragment").value = "0";
-				E("ss_node_table_v2ray_mux_enable").value = "0";
+				$("#ss_node_table_allowinsecure").prop("checked", false);
+				$("#ss_node_table_fragment").prop("checked", false);
+				$("#ss_node_table_v2ray_mux_enable").prop("checked", false);
 				E("ss_node_table_fingerprint").value = "";	
 				E("ss_node_table_xray_publicKey").value = "";
 				E("ss_node_table_xray_shortId").value = "";				
@@ -1740,9 +1741,9 @@ function edit_ss_node_conf(flag) { //编辑节点功能，数据重写
 			E("ss_node_table_fingerprint").value = "";
 			E("ss_node_table_v2ray_network_tlshost").value = "";
 			E("ss_node_table_v2ray_network_flow").value = "";				
-			E("ss_node_table_allowinsecure").value = "0";
-			E("ss_node_table_fragment").value = "0";
-			E("ss_node_table_v2ray_mux_enable").value = "0";
+			$("#ss_node_table_allowinsecure").prop("checked", false);
+			$("#ss_node_table_fragment").prop("checked", false);
+			$("#ss_node_table_v2ray_mux_enable").prop("checked", false);
 			E("ss_node_table_xray_publicKey").value = "";
 			E("ss_node_table_xray_shortId").value = "";		
 		}
@@ -1944,48 +1945,6 @@ function get_ss_status_data() {
 		E("ss_state2").innerHTML = "国外连接 - " + "Waiting...";
 		E("ss_state3").innerHTML = "国内连接 - " + "Waiting...";
 	}
-}
-
-function get_udp_status() {
-	$.ajax({
-		url: 'apply.cgi?current_page=Main_Ss_Content.asp&next_page=Main_Ss_Content.asp&group_id=&modified=0&action_mode=+Refresh+&action_script=&action_wait=&first_time=&preferred_lang=CN&SystemCmd=ss_udp_status.sh&firmver=3.0.0.4',
-		dataType: 'html',
-		success: function (response) {
-			setTimeout("write_udp_status();", 1000);
-			return true;
-		}
-	});
-}
-
-var noChange4 = 0;
-function write_udp_status() {
-	E("udp_status").value = "获取中......"
-	$.ajax({
-		url: '/res/ss_udp_status.htm',
-		dataType: 'html',
-		error: function(xhr) {
-			setTimeout("write_udp_status();", 500);
-		},
-		success: function(response) {
-			var retArea = E("udp_status");
-			if (response.search("XU6J03M6") != -1) {
-				retArea.innerHTML = response.replace("XU6J03M6", " ");
-				return true;
-			}
-			if (_responseLen == response.length) {
-				noChange4++;
-			} else {
-				noChange4 = 0;
-			}
-			if (noChange4 > 100) {
-				return false;
-			} else {
-				setTimeout("write_udp_status();", 400);
-			}
-			retArea.innerHTML = response.replace("XU6J03M6", " ");
-			_responseLen = response.length;
-		}
-	});
 }
 
 function update_ss() {
@@ -2414,7 +2373,7 @@ function set_mode_1() {
 	if ($('#ss_acl_mode').val() == 0 || $('#ss_acl_mode').val() == 3) {
 		$("#ss_acl_port").val("all");
 		E("ss_acl_port").readOnly = true;
-		E("ss_acl_port").title = "不可更改，游戏模式下默认全端口";
+		E("ss_acl_port").title = $('#ss_acl_mode').val() == 0 ? "不可更改，不通过代理下默认全端口" : "不可更改，游戏模式下默认全端口";
 	} else if ($('#ss_acl_mode').val() == 1) {
 		$("#ss_acl_port").val("80,443");
 		E("ss_acl_port").readOnly = true;
@@ -2486,7 +2445,7 @@ function refresh_acl_html() {
 		if (ac["mode"] == 3) {
 			code = code + '<input type="text" id="ss_acl_port_' + ac["acl_node"] + '" name="ss_acl_port_' + ac["acl_node"] + '" class="input_option_2" maxlength="50" style="width:140px;" title="不可更改，游戏模式下默认全端口" readonly = "readonly" />';
 		} else if (ac["mode"] == 0) {
-			code = code + '<input type="text" id="ss_acl_port_' + ac["acl_node"] + '" name="ss_acl_port_' + ac["acl_node"] + '" class="input_option_2" maxlength="50" style="width:140px;" title="不可更改，不通过SS下默认全端口" readonly = "readonly" />';
+			code = code + '<input type="text" id="ss_acl_port_' + ac["acl_node"] + '" name="ss_acl_port_' + ac["acl_node"] + '" class="input_option_2" maxlength="50" style="width:140px;" title="不可更改，不通过代理下默认全端口" readonly = "readonly" />';
 		} else {
 			code = code + '<input type="text" id="ss_acl_port_' + ac["acl_node"] + '" name="ss_acl_port_' + ac["acl_node"] + '" class="input_option_2" maxlength="50" style="width:140px;" placeholder="" />';
 		}
@@ -2522,7 +2481,7 @@ function refresh_acl_html() {
 		code = code + '<td>';
 		code = code + '<select id="ss_acl_default_mode" name="ss_acl_default_mode" style="width:160px;margin:0px 0px 0px 2px;" class="input_option_2" onchange="set_default_port();">';
 		if (ssmode == 0) {
-			code = code + '<td>SS关闭</td>';
+			code = code + '<option value="0" selected>SS关闭</option>';
 		} else if (ssmode == 1) {
 			code = code + '<option value="0">不通过代理</option>';
 			code = code + '<option value="1" selected>gfwlist模式</option>';
@@ -2598,9 +2557,14 @@ function write_proc_status() {
 	E("proc_status").value = ""
 	$.ajax({
 		url: '/res/ss_proc_status.htm',
+		cache: false,
 		dataType: 'html',
-		error: function(xhr) {
-			setTimeout("write_proc_status();", 1400);
+		error: function() {
+			if (++noChange3 >= 10) {
+				E("proc_status").value = "未收到运行状态，请重试。";
+				return;
+			}
+			setTimeout(write_proc_status, 1400);
 		},
 		success: function(response) {
 			var retArea = E("proc_status");
@@ -3541,7 +3505,7 @@ function set_cron(action) {
 												</tr>
 
 												<tr id="trojan_network_basic_tr" style="display: none;">
-													<th width="35%"><a class="hintstyle" href="javascript:void(0);" onclick="openssHint(113)">使用ws传输 (Trojan-Go)</a></th>
+													<th width="35%"><a class="hintstyle" href="javascript:void(0);" onclick="openssHint(119)">使用 WebSocket 传输（Trojan-Go）</a></th>
 													<td>
 														<select id="ss_basic_trojan_network" name="ss_basic_trojan_network" style="width:164px;margin:0px 0px 0px 2px;" class="input_option" onchange="verifyFields(this, 1);">
 															<option value="0">关闭</option>
@@ -3686,12 +3650,12 @@ function set_cron(action) {
 												<tr id="dns_plan_china">
 													<th width="20%"><a class="hintstyle" href="javascript:void(0);" onclick="openssHint(25)">选择中国DNS</a></th>
 													<td id="dns_plan_china_td">
-														<select id="ss_dns_china" name="ss_dns_china" class="input_option" onclick="update_visibility();" >
+														<select id="ss_dns_china" name="ss_dns_china" class="input_option" onchange="update_visibility();" >
 															<option value="1" selected>运营商DNS【自动获取】</option>
 															<option value="2">阿里DNS1【223.5.5.5】</option>
 															<option value="3">阿里DNS2【223.6.6.6】</option>
 															<option value="4">114DNS1【114.114.114.114】</option>
-															<option value="5">114DNS1【114.114.115.115】</option>
+															<option value="5">114DNS2【114.114.115.115】</option>
 															<option value="6">cnnic DNS【1.2.4.8】</option>
 															<option value="7">cnnic DNS【210.2.4.8】</option>
 															<option value="8">oneDNS1【117.50.11.11】</option>
@@ -3708,7 +3672,7 @@ function set_cron(action) {
 														选择外国DNS&nbsp;&nbsp;<a class="hintstyle" href="javascript:void(0);" onclick="openssHint(26)"><font color="#ffcc00"><u>[说明]</u></font></a>
 													</th>
 													<td>
-																<select id="ss_foreign_dns" name="ss_foreign_dns" class="input_option" onclick="update_visibility();" >
+																<select id="ss_foreign_dns" name="ss_foreign_dns" class="input_option" onchange="update_visibility();" >
 																	<option value="10">ChinaDNS-NG + DoH【推荐】</option>
 																	<option value="6">纯 DoH (https_dns_proxy)</option>
 																</select>
@@ -3753,12 +3717,12 @@ function set_cron(action) {
 												<tr>
 													<th>节点域名解析DNS服务器&nbsp;&nbsp;<a class="hintstyle" href="javascript:void(0);" onclick="openssHint(107)"><font color="#ffcc00"><u>[说明]</u></font></a></th>
 													<td>
-														<select id="ss_basic_server_resolver" name="ss_basic_server_resolver" class="input_option" onclick="update_visibility();" >
+														<select id="ss_basic_server_resolver" name="ss_basic_server_resolver" class="input_option" onchange="update_visibility();" >
 															<option value="1" selected>运营商DNS【自动获取】</option>
 															<option value="2">阿里DNS1【223.5.5.5】</option>
 															<option value="3">阿里DNS2【223.6.6.6】</option>
 															<option value="4">114DNS1【114.114.114.114】</option>
-															<option value="5">114DNS1【114.114.115.115】</option>
+															<option value="5">114DNS2【114.114.115.115】</option>
 															<option value="6">cnnic DNS【1.2.4.8】</option>
 															<option value="7">cnnic DNS【210.2.4.8】</option>
 															<option value="8">oneDNS1【117.50.11.11】</option>
@@ -4296,7 +4260,7 @@ taobao.com
 												<tr>
 													<th>插件触发重启设定（实验）</th>
 													<td>
-														<select	id="ss_basic_tri_reboot_time" name="ss_basic_tri_reboot_time" style="margin:0px	0px	0px	2px;" class="input_option" onclick="update_visibility();">
+														<select	id="ss_basic_tri_reboot_time" name="ss_basic_tri_reboot_time" style="margin:0px	0px	0px	2px;" class="input_option" onchange="update_visibility();">
 															<option	value="0" selected>关闭</option>
 															<option	value="2">每隔2分钟</option>
 															<option	value="5">每隔5分钟</option>
@@ -4317,7 +4281,7 @@ taobao.com
 												<tr>
 													<th>替换为dnsmasq-fastlookup&nbsp;&nbsp;<a class="hintstyle" href="javascript:void(0);" onclick="openssHint(105)"><font color="#ffcc00"><u>[说明]</u></font></a></th>
 													<td>
-														<select	id="ss_basic_dnsmasq_fastlookup" name="ss_basic_dnsmasq_fastlookup" style="margin:0px 0px 0px 2px;" class="input_option" onclick="update_visibility();">
+														<select	id="ss_basic_dnsmasq_fastlookup" name="ss_basic_dnsmasq_fastlookup" style="margin:0px 0px 0px 2px;" class="input_option" onchange="update_visibility();">
 															<option	value="0" selected>【0】不替换</option>
 															<option	value="1">【1】插件开启后替换，插件关闭后恢复原版dnsmasq</option>
 															<option	value="2">【2】在用到cdn.conf时替换，插件关闭后恢复原版dnsmasq</option>

@@ -1,81 +1,70 @@
 #!/bin/sh
 
-# shadowsocks script for AM380 merlin firmware
-# by sadog (sadoneli@gmail.com) from koolshare.cn
-
-export KSROOT=/koolshare
-source $KSROOT/scripts/base.sh
-
-eval `dbus export ss`
-alias echo_date='echo 【$(TZ=UTC-8 date -R +%Y年%m月%d日\ %X)】:'
+. /koolshare/scripts/base.sh
 main_url="https://raw.githubusercontent.com/angelineage/v2ray_bin/main/380_armv5_packge"
-backup_url=""
-socksopen_b=`netstat -nlp | grep -w 23456|grep -E "xray"`
-if [ -n "$socksopen_b" ] && [ "$ss_basic_online_links_goss" == "1" ];then
-	echo_date "代理有开启，将使用代理网络..."
-	alias curlxx='curl --connect-timeout 8 -k --socks5-hostname 127.0.0.1:23456 '
-else
-	echo_date "使用常规网络下载..."
-	alias curlxx='curl --connect-timeout 8 -k '
-fi
 
-install_ss(){
-	echo_date 开始解压压缩包...
-	tar -zxf shadowsocks.tar.gz
-	chmod a+x /tmp/shadowsocks/install.sh
-	echo_date 开始安装更新文件...
-	sh /tmp/shadowsocks/install.sh
-	rm -rf /tmp/shadowsocks*
+fetch() {
+	if [ "$via_proxy" = 1 ]; then
+		set -- --socks5-hostname 127.0.0.1:23456 "$@"
+	fi
+	curl --fail --silent --show-error --connect-timeout 8 --max-time 180 "$@"
 }
 
-update_ss(){
-	echo_date 更新过程中请不要刷新本页面或者关闭路由等，不然可能导致问题！
-	echo_date 开启SS检查更新：使用主服务器：github
-	echo_date 检测主服务器在线版本号...
-	ss_basic_version_web1=`curlxx "$main_url"/latest.txt |  sed -n 1p`
-	if [ -n "$ss_basic_version_web1" ];then
-		echo_date 检测到主服务器在线版本号：$ss_basic_version_web1
-		dbus set ss_basic_version_web=$ss_basic_version_web1
-		if [ "$ss_basic_version_local" != "$ss_basic_version_web1" ];then
-		echo_date 主服务器在线版本号："$ss_basic_version_web1" 和本地版本号："$ss_basic_version_local" 不同！
-			cd /tmp
-			md5_web1=`curlxx -s "$main_url"/$ss_basic_version_web1/md5sum.txt | sed -n 1p`
-			echo_date 开启下载进程，从主服务器上下载更新包...
-			#wget --no-check-certificate --timeout=5 "$main_url"/$ss_basic_version_web1/shadowsocks.tar.gz
-			curlxx -o /tmp/shadowsocks.tar.gz "$main_url"/$ss_basic_version_web1/shadowsocks.tar.gz
-			md5sum_gz=`md5sum /tmp/shadowsocks.tar.gz | sed 's/ /\n/g'| sed -n 1p`
-			if [ "$md5sum_gz" != "$md5_web1" ]; then
-				echo_date 更新包md5校验不一致！估计是下载的时候出了什么状况，请等待一会儿再试...
-				rm -rf /tmp/shadowsocks* >/dev/null 2>&1
-				sleep 1
-				echo_date 更换备用备用更新地址，请稍后...
-				sleep 1
-				update_ss2
-			else
-				echo_date 更新包md5校验一致！ 开始安装！...
-				install_ss
-			fi
-		else
-			echo_date 主服务器在线版本号："$ss_basic_version_web1" 和本地版本号："$ss_basic_version_local" 相同！
-			echo_date 退出插件更新!
-			sleep 1
-			exit
-		fi
-	else
-		echo_date 没有检测到主服务器在线版本号,访问github服务器可能有点问题！
-		sleep 1
-		echo_date 更换备用备用更新地址，请稍后...
-		sleep 1
-		update_ss2
+update_ss() {
+	via_proxy=0
+	if [ "$(dbus get ss_basic_online_links_goss)" = 1 ] && netstat -nlp | grep -w 23456 | grep -q xray; then
+		via_proxy=1
+	fi
+	version=$(fetch "$main_url/latest.txt") || return 1
+	version=$(printf '%s\n' "$version" | tr -d '\r' | awk 'NR == 1 { print $1 }')
+	case "$version" in
+		''|*[!0-9A-Za-z._-]*) echo "在线版本信息无效。"; return 1 ;;
+	esac
+	dbus set ss_basic_version_web="$version"
+	local_version=$(dbus get ss_basic_version_local)
+	if [ "${local_version%-xray-only}" = "${version%-xray-only}" ]; then
+		echo "已安装此版本：$version"
+		return 0
+	fi
+
+	expected=$(fetch "$main_url/latest/md5sum.txt") || return 1
+	expected=$(printf '%s\n' "$expected" | tr -d '\r' | awk 'NR == 1 { print tolower($1) }')
+	case "$expected" in
+		''|*[!0-9a-f]*) echo "更新包校验信息无效。"; return 1 ;;
+	esac
+	case ${#expected} in
+		32) checksum=md5sum ;;
+		64) checksum=sha256sum ;;
+		*) echo "更新包校验格式不支持。"; return 1 ;;
+	esac
+	command -v "$checksum" >/dev/null 2>&1 || { echo "缺少校验工具：$checksum"; return 1; }
+	workdir=$(mktemp -d /tmp/ss-update.XXXXXX) || return 1
+	trap 'rm -rf "$workdir"' 0
+	fetch -o "$workdir/package.tar.gz" "$main_url/latest/shadowsocks.tar.gz" || return 1
+	actual=$("$checksum" "$workdir/package.tar.gz" | awk 'NR == 1 { print $1 }')
+	if [ "$actual" != "$expected" ]; then
+		echo "更新包校验不一致，已停止安装。"
+		return 1
+	fi
+	tar -xzf "$workdir/package.tar.gz" -C "$workdir" || return 1
+	[ -f "$workdir/shadowsocks/install.sh" ] || return 1
+	# The firmware's offline installer expects /tmp/shadowsocks.
+	if ! mkdir /tmp/shadowsocks; then
+		echo "已有待安装目录，未覆盖。"
+		return 1
+	fi
+	if ! cp -R "$workdir/shadowsocks/." /tmp/shadowsocks/; then
+		rm -rf /tmp/shadowsocks
+		return 1
+	fi
+	echo "更新包校验通过，开始安装。"
+	if ! sh /tmp/shadowsocks/install.sh; then
+		rm -rf /tmp/shadowsocks
+		return 1
 	fi
 }
 
-update_ss2(){
-	echo_date "目前还没有任何备用服务器！请尝试使用离线安装功能！"
-	echo_date "安装包下载地址：https://github.com/angelineage/v2ray_bin/releases"
-	echo_date "下载后请将下载包名字改为：shadowsocks.tar.gz，(文件名不要带有空格)，再使用离线安装进行安装"
-	sleep 1
-	exit
-}
-
-update_ss
+if ! update_ss; then
+	echo "在线更新未完成，可通过软件中心使用离线包安装。"
+	exit 1
+fi

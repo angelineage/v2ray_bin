@@ -1,40 +1,34 @@
 #!/bin/sh
 
-# shadowsocks script for AM380 merlin firmware
-# by sadog (sadoneli@gmail.com) from koolshare.cn
+# Include only distributable plugin files, not device settings or custom hooks.
+set -e
+root=/koolshare
+workdir=$(mktemp -d /tmp/ss-pack.XXXXXX)
+trap 'rm -rf "$workdir"' 0
+stage="$workdir/shadowsocks"
 
-rm -rf /tmp/shadowsocks*
+copy_group() {
+	group=$1
+	shift
+	mkdir -p "$stage/$group"
+	for file do
+		cp "$root/$group/$file" "$stage/$group/$file" || return 1
+	done
+}
 
-echo "开始打包..."
-echo "请等待一会儿..."
+echo "开始打包…"
+mkdir -p "$stage"
+cp "$root/scripts/ss_install.sh" "$stage/install.sh"
+cp "$root/scripts/uninstall_shadowsocks.sh" "$stage/uninstall.sh"
+copy_group bin base64_encode chinadns-ng dnsmasq httping https_dns_proxy jq koolbox resolveip xray
+copy_group scripts ss_conf_remove.sh ss_conf_restore.sh ss_config.sh ss_online_update.sh ss_pack.sh ss_proc_status.sh ss_reboot_job.sh ss_rule_update.sh ss_update.sh ss_v2ray_xray.sh ss_webtest.sh
+copy_group webs Main_Ss_Content.asp Main_SsXray_Aggregate.asp
+copy_group res all.png chn.png game.png gameV2.png gfw.png icon-shadowsocks.png shadowsocks.css ss-menu.js
+copy_group res/layer layer.js
+copy_group ss ssconfig.sh version
+copy_group ss/cru china.sh foreign.sh
+copy_group ss/rules cdn.txt chnroute.txt dnsmasq.postconf gfwlist.conf version
 
-cd /tmp
-mkdir shadowsocks
-mkdir shadowsocks/bin
-mkdir shadowsocks/scripts
-mkdir shadowsocks/webs
-mkdir shadowsocks/res
-
-TARGET_FOLDER=/tmp/shadowsocks
-TARGET_BIN="base64_encode cdns chinadns chinadns1 chinadns-ng dns2socks dnsmasq httping https_dns_proxy jq koolbox resolveip xray"
-cp /koolshare/scripts/ss_install.sh $TARGET_FOLDER/install.sh
-cp /koolshare/scripts/uninstall_shadowsocks.sh $TARGET_FOLDER/uninstall.sh
-cp /koolshare/scripts/ss_* $TARGET_FOLDER/scripts/
-cd /koolshare/bin && cp $TARGET_BIN $TARGET_FOLDER/bin/ && cd /tmp
-cp /koolshare/webs/Main_Ss_Content.asp $TARGET_FOLDER/webs/
-cp /koolshare/webs/Main_SsXray_Aggregate.asp $TARGET_FOLDER/webs/
-cp /koolshare/res/icon-shadowsocks.png $TARGET_FOLDER/res/
-cp /koolshare/res/ss-menu.js $TARGET_FOLDER/res/
-cp /koolshare/res/all.png $TARGET_FOLDER/res/
-cp /koolshare/res/gfw.png $TARGET_FOLDER/res/
-cp /koolshare/res/chn.png $TARGET_FOLDER/res/
-cp /koolshare/res/game.png $TARGET_FOLDER/res/
-cp /koolshare/res/gameV2.png $TARGET_FOLDER/res/
-cp /koolshare/res/shadowsocks.css $TARGET_FOLDER/res/
-cp -rf /koolshare/res/layer $TARGET_FOLDER/res/
-cp -r /koolshare/ss $TARGET_FOLDER/
-rm -rf $TARGET_FOLDER/ss/*.json
-
-tar -czv -f /tmp/shadowsocks.tar.gz shadowsocks/
-rm -rf $TARGET_FOLDER
-echo "打包完毕！"
+tar -czf "$workdir/shadowsocks.tar.gz" -C "$workdir" shadowsocks
+mv -f "$workdir/shadowsocks.tar.gz" /tmp/shadowsocks.tar.gz
+echo "打包完毕：/tmp/shadowsocks.tar.gz"

@@ -27,33 +27,9 @@ get_mode_name() {
 
 get_dns_name() {
 	case "$1" in
-		1)
-			echo "cdns"
-		;;
-		2)
-			echo "chinadns2"
-		;;
-		3)
-			echo "dns2socks"
-		;;
-		4)
-			echo "dns2socks（旧ss-tunnel已回退）"
-		;;
-		5)
-			echo "chinadns1 + dns2socks上游"
-		;;
-		6)
-			echo "https_dns_proxy"
-		;;
-		7)
-			echo "v2ray dns"
-		;;
-		8)
-			echo "直连"
-		;;
-		10)
-			echo "ChinaDNS-NG"
-		;;
+		6) echo "纯 DoH" ;;
+		10) echo "ChinaDNS-NG + DoH" ;;
+		*) echo "旧方案，待启动迁移" ;;
 	esac
 }
 
@@ -99,21 +75,13 @@ echo_version(){
 	echo ① 程序版本（插件版本：$SOFVERSION）：
 	echo -----------------------------------------------------------
 	echo "程序			版本		备注"
-	echo "dns2socks		V2.0"
-	echo "cdns			1.0 		2017年12月09日编译"
-	echo "chinadns1		1.3.2 		2017年12月09日编译"
-	echo "chinadns2		2.0.0 		2017年12月09日编译"
-	echo "ChinaDNS-NG		1.0-beta.25 	2019年08月31日编译"
+	/koolshare/bin/chinadns-ng -V 2>/dev/null | head -n 1
 	echo "xray			$ss_basic_xray_version	(唯一内核)"	
 	echo -----------------------------------------------------------
 }
 
 check_status(){
 	#echo
-	DNS2SOCKS=`pidof dns2socks`
-	CDNS=`pidof cdns`
-	CHINADNS1=`pidof chinadns1`
-	CHINADNS=`pidof chinadns`
 	CHINADNSNG=`pidof chinadns-ng`
 	XRAY=`pidof xray`
 	HDP=`pidof https_dns_proxy`
@@ -127,22 +95,9 @@ check_status(){
 	echo "程序		状态	PID"
 	[ -n "$XRAY" ] && echo "xray		工作中	pid：$XRAY" || echo "xray		未运行"
 
-	if [ "$ss_foreign_dns" == "1" ];then
-		[ -n "$CDNS" ] && echo "cdns		工作中	pid：$CDNS" || echo "cdns	未运行"
-	elif [ "$ss_foreign_dns" == "2" ];then
-		[ -n "$CHINADNS" ] && echo "chinadns	工作中	pid：$CHINADNS" || echo "chinadns	未运行"
-	elif [ "$ss_foreign_dns" == "3" ];then
-		[ -n "$DNS2SOCKS" ] && echo "dns2socks	工作中	pid：$DNS2SOCKS" || echo "dns2socks	未运行"
-	elif [ "$ss_foreign_dns" == "5" ];then
-		[ -n "$DNS2SOCKS" ] && echo "dns2socks	工作中	pid：$DNS2SOCKS" || echo "dns2socks	未运行"
-		[ -n "$CHINADNS1" ] && echo "chinadns1	工作中	pid：$CHINADNS1" || echo "chinadns1	未运行"
-	elif [ "$ss_foreign_dns" == "6" ];then
-		[ -n "$HDP" ] && echo "https_dns_proxy	工作中	pid：$HDP" || echo "https_dns_proxy	未运行"
-	elif [ "$ss_foreign_dns" == "10" ]; then
-		[ -n "$DNS2SOCKS" ] && echo "dns2socks	工作中	pid：$DNS2SOCKS" || echo "dns2socks	未运行"
+	[ -n "$HDP" ] && echo "https_dns_proxy	工作中	pid：$HDP" || echo "https_dns_proxy	未运行"
+	if [ "$ss_foreign_dns" != "6" ]; then
 		[ -n "$CHINADNSNG" ] && echo "ChinaDNS-NG	工作中	pid：$CHINADNSNG" || echo "ChinaDNS-NG	未运行"
-	elif [ "$ss_foreign_dns" == "4" ];then
-		[ -n "$DNS2SOCKS" ] && echo "dns2socks	工作中	pid：$DNS2SOCKS" || echo "dns2socks	未运行"
 	fi
 	[ -n "$DMQ" ] && echo "dnsmasq		工作中	pid：$DMQ" || echo "dnsmasq	未运行"
 
@@ -197,3 +152,4 @@ else
 	echo 插件尚未启用！> /tmp/ss_proc_status.log 2>&1
 fi
 echo XU6J03M6 >> /tmp/ss_proc_status.log
+ln -sfn /tmp/ss_proc_status.log /koolshare/res/ss_proc_status.htm

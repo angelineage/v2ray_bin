@@ -46,7 +46,6 @@ get_isp_dns(){
 	done
 	return 1
 }
-ISP_DNS_AUTO=$(get_isp_dns)
 
 gfw_on=`dbus list ss_acl_mode_|cut -d "=" -f 2 | grep -E "1"`
 chn_on=`dbus list ss_acl_mode_|cut -d "=" -f 2 | grep -E "2|3|4"`
@@ -281,18 +280,22 @@ get_dns_name() {
 }
 
 
-start_dns(){
-	# DNS 方案精简：仅保留 ChinaDNS-NG+DoH(10) 与 纯DoH(6)
+normalize_dns_plan(){
+	# 在生成 Xray 和 dnsmasq 配置前统一旧方案，避免重复占用 DNS 端口。
+	# DNS 方案仅保留 ChinaDNS-NG+DoH(10) 与纯 DoH(6)。
 	# 旧方案统一迁移到 10，避免残留进程与失效的 UDP 链路（XHTTP 不支持 UDP）
 	case "$ss_foreign_dns" in
 		6|10) ;;
 		*)
 			echo_date "旧DNS方案[$ss_foreign_dns]已废弃，自动迁移到 ChinaDNS-NG+DoH"
 			ss_foreign_dns="10"
+			dns_plan_migrated=1
 			dbus set ss_foreign_dns="10"
 			;;
 	esac
+}
 
+start_dns(){
 	# DoH 公共参数（方案6 / 方案10 共用）
 	if [ "$ss_foreign_dns" == "6" ] || [ "$ss_foreign_dns" == "10" ];then
 		# EDNS Client Subnet 标签
@@ -537,13 +540,11 @@ create_dnsmasq_conf(){
 		# 回国模式中，因为国外DNS无论如何都不会污染的，所以采取的策略是直连就行，默认国内优先即可
 		echo_date 自动判断在回国模式中使用国内优先模式，不加载cdn.conf
 	else
-		if [ "$ss_basic_mode" == "1" -a -z "$chn_on" -a -z "$all_on" ] || [ "$ss_basic_mode" == "6" ];then
-			# gfwlist模式的时候，且访问控制主机中不存在 大陆白名单模式 游戏模式 全局模式，则使用国内优先模式
-			# 回国模式下自动判断使用国内优先
+		if [ "$ss_basic_mode" = "1" ] && [ -z "$chn_on" ] && [ -z "$all_on" ]; then
+			# 没有其他分流模式的 ACL 时，使用国内优先解析。
 			echo_date 自动判断使用国内优先模式，不加载cdn.conf
 		else
 			# 其它情况，均使用国外优先模式，以下区分是否加载cdn.conf
-			# if [ "$ss_foreign_dns" == "2" ] || [ "$ss_foreign_dns" == "5" ] || [ "$ss_foreign_dns" == "9" -a "$ss_dns_china" == "13" ]; then
 			if [ "$ss_foreign_dns" == "10" ]; then
 				# chinadns-ng 自带 chnlist，所以也不需要cdn.conf
 				echo_date 自动判断dns解析使用国外优先模式...
@@ -954,37 +955,7 @@ create_v2ray_json(){
 				"loglevel": "error"
 			},
 		EOF
-		# inbounds area (7913 for dns resolve)
-		if [ "$ss_foreign_dns" == "7" ]; then
-			echo_date 配置v2ray dns，用于dns解析...
-			cat >>"$V2RAY_CONFIG_FILE_TMP" <<-EOF
-				"inbounds": [
-					{
-					"tag": "in-dns",
-					"protocol": "dokodemo-door",
-					"port": $DNSF_PORT,
-					"settings": {
-						"address": "8.8.8.8",
-						"port": 53,
-						"network": "udp",
-						"timeout": 0,
-						"followRedirect": false
-						}
-					},
-					{
-						"tag": "in-redir",
-						"listen": "0.0.0.0",
-						"port": 3333,
-						"protocol": "dokodemo-door",
-						"settings": {
-							"network": "tcp,udp",
-							"followRedirect": true
-						}
-					}
-				],
-			EOF
-		else
-			# inbounds area (23456 for socks5)
+		# Local SOCKS and transparent proxy inbounds
 			cat >>"$V2RAY_CONFIG_FILE_TMP" <<-EOF
 				"inbounds": [
 					{
@@ -1012,7 +983,6 @@ create_v2ray_json(){
 					}
 				],
 			EOF
-		fi
 		# outbounds area
 		if [ "$ss_basic_v2ray_protocol" == "vmess" ]; then
 			cat >>"$V2RAY_CONFIG_FILE_TMP" <<-EOF
@@ -1106,53 +1076,7 @@ create_v2ray_json(){
 	elif [ "$ss_basic_v2ray_use_json" == "1" ]; then
 		echo_date 使用自定义的v2ray json配置文件...
 		echo "$ss_basic_v2ray_json" | base64_decode >"$V2RAY_CONFIG_FILE_TMP"
-		local OB=$(cat "$V2RAY_CONFIG_FILE_TMP" | jq .outbound)
-		local OBS=$(cat "$V2RAY_CONFIG_FILE_TMP" | jq .outbounds)
-
-		# 兼容旧格式：outbound
-		if [ "$OB" != "null" ]; then
-			OUTBOUNDS=$(cat "$V2RAY_CONFIG_FILE_TMP" | jq .outbound)
-		fi
-		
-		# 新格式：outbound[]
-		if [ "$OBS" != "null" ]; then
-			OUTBOUNDS=$(cat "$V2RAY_CONFIG_FILE_TMP" | jq .outbounds[])
-		fi
-		
-		if [ "$ss_foreign_dns" == "7" ]; then
-			local TEMPLATE="{
-								\"log\": {
-									\"access\": \"/dev/null\",
-									\"error\": \"/tmp/v2ray_log.log\",
-									\"loglevel\": \"error\"
-								},
-								\"inbounds\": [
-									{
-										\"tag\": \"in-dns\",
-										\"protocol\": \"dokodemo-door\", 
-										\"port\": $DNSF_PORT,
-										\"settings\": {
-											\"address\": \"8.8.8.8\",
-											\"port\": 53,
-											\"network\": \"udp\",
-											\"timeout\": 0,
-											\"followRedirect\": false
-										}
-									},
-									{
-										\"tag\": \"in-redir\",
-										\"listen\": \"0.0.0.0\",
-										\"port\": 3333,
-										\"protocol\": \"dokodemo-door\",
-										\"settings\": {
-											\"network\": \"tcp,udp\",
-											\"followRedirect\": true
-										}
-									}
-								]
-							}"
-		else
-			local TEMPLATE="{
+		local TEMPLATE="{
 								\"log\": {
 									\"access\": \"/dev/null\",
 									\"error\": \"/tmp/v2ray_log.log\",
@@ -1184,7 +1108,6 @@ create_v2ray_json(){
 									}
 								]
 							}"
-		fi
 		echo_date 解析V2Ray配置文件...
 
 		# 1) 统一 OUTBOUNDS 为数组
@@ -1582,12 +1505,12 @@ load_tproxy(){
 	
 	for MODULE in $MODULES; do
 		if checkmoduleisloaded; then
-			modules_loaded=$(( j++ )); 
+			modules_loaded=$(( modules_loaded + 1 ))
 		fi
 	done
 	
-	if [ $modules_loaded -ne 3 ]; then
-		echo "One or more modules are missing, only $(( modules_loaded+1 )) are loaded. Can't start.";
+	if [ "$modules_loaded" -ne 4 ]; then
+		echo_date "TPROXY 模块只加载了 $modules_loaded/4 个，无法启动 UDP 转发。"
 		close_in_five
 	fi
 }
@@ -1694,8 +1617,8 @@ add_white_black_ip(){
 	# white ip/cidr
 	[ -n "$ss_basic_server_ip" ] && SERVER_IP="$ss_basic_server_ip" || SERVER_IP=""
 	[ -n "$IFIP_DNS1" ] && ISP_DNS_a="$ISP_DNS1" || ISP_DNS_a=""
-	[ -n "$IFIP_DNS2" ] && ISP_DNS_b="$ISP_DNS2" || ISP_DNS_a=""
-	ip_lan="0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 172.16.0.0/12 192.168.0.0/16 224.0.0.0/4 240.0.0.0/4 223.5.5.5 223.6.6.6 114.114.114.114 114.114.115.115 1.2.4.8 210.2.4.8 117.50.11.11 117.50.22.22 180.76.76.76 119.29.29.29 $ISP_DNS_a $ISP_DNS_b $SERVER_IP $(get_wan0_cidr)"
+	[ -n "$IFIP_DNS2" ] && ISP_DNS_b="$ISP_DNS2" || ISP_DNS_b=""
+	ip_lan="0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 172.16.0.0/12 192.168.0.0/16 224.0.0.0/4 240.0.0.0/4 223.5.5.5 223.6.6.6 114.114.114.114 114.114.115.115 1.2.4.8 210.2.4.8 117.50.11.11 117.50.22.22 180.76.76.76 119.29.29.29 $ISP_DNS_a $ISP_DNS_b $ISP_DNS_AUTO $SERVER_IP $(get_wan0_cidr)"
 	for ip in $ip_lan
 	do
 		ipset -! add white_list $ip >/dev/null 2>&1
@@ -2203,7 +2126,6 @@ disable_ss(){
 	echo_date
 	echo_date ------------------------- 关闭【科学上网】 -----------------------------
 	nvram set ss_mode=0
-	dbus set dns2socks=0
 	dbus remove ss_basic_server_ip
 	nvram commit
 	kill_process
@@ -2226,7 +2148,6 @@ apply_ss(){
 	echo_date ------------------------- 启动【科学上网】 -----------------------------
 	ss_pre_stop
 	nvram set ss_mode=0
-	dbus set dns2socks=0
 	nvram commit
 	kill_process
 	remove_ss_trigger_job
@@ -2242,13 +2163,17 @@ apply_ss(){
 	# start
 	#echo_date ------------------------- 启动 【科学上网】 ----------------------------
 	detect
-	resolv_server_ip
+	normalize_dns_plan
 	load_module
 	create_ipset
+	ISP_DNS_AUTO=$(get_isp_dns)
+	resolv_server_ip
 	create_dnsmasq_conf
-	# do not re generate json on router start, use old one
+	# Reuse the configuration on WAN startup unless the DNS plan was migrated.
 	# Xray-only: VLESS/VMess (type=3), Trojan/Trojan-Go (type=4)
-	[ -z "$WAN_ACTION" ] && [ "$ss_basic_type" = "3" ] && create_v2ray_json
+	if [ "$ss_basic_type" = "3" ] && { [ -z "$WAN_ACTION" ] || [ "$dns_plan_migrated" = "1" ]; }; then
+		create_v2ray_json
+	fi
 	[ -z "$WAN_ACTION" ] && [ "$ss_basic_type" = "4" ] && echo "$ss_basic_trojan_binary" | grep -q "^Trojan-Go" && create_trojango_json
 	[ -z "$WAN_ACTION" ] && [ "$ss_basic_type" = "4" ] && ! echo "$ss_basic_trojan_binary" | grep -q "^Trojan-Go" && create_trojan_json
 	start_xray_core

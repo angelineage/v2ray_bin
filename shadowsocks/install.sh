@@ -98,14 +98,19 @@ if [ -n "`ls /tmp/ss_backup/P*.sh 2>/dev/null`" ];then
 fi
 
 echo_date 创建一些二进制文件的软链接！
-[ ! -L "/koolshare/bin/base64" ] && ln -sf /koolshare/bin/koolbox /koolshare/bin/base64
-[ ! -L "/koolshare/bin/shuf" ] && ln -sf /koolshare/bin/koolbox /koolshare/bin/shuf
-[ ! -L "/koolshare/bin/netstat" ] && ln -sf /koolshare/bin/koolbox /koolshare/bin/netstat
-[ ! -L "/koolshare/bin/base64_decode" ] && ln -s /koolshare/bin/base64_encode /koolshare/bin/base64_decode
+for name in base64 shuf netstat base64_decode; do
+	link="/koolshare/bin/$name"
+	[ ! -e "$link" ] && [ ! -L "$link" ] || continue
+	case "$name" in
+		base64_decode) target=/koolshare/bin/base64_encode ;;
+		*) target=/koolshare/bin/koolbox ;;
+	esac
+	ln -s "$target" "$link"
+done
 
 echo_date 设置一些默认值
 [ -z "$ss_dns_china" ] && dbus set ss_dns_china=11
-[ -z "$ss_dns_foreign" ] && dbus set ss_dns_foreign=1
+[ -z "$ss_foreign_dns" ] && dbus set ss_foreign_dns=10
 [ -z "$ss_acl_default_mode" ] && [ -n "$ss_basic_mode" ] && dbus set ss_acl_default_mode="$ss_basic_mode"
 [ -z "$ss_acl_default_mode" ] && [ -z "$ss_basic_mode" ] && dbus set ss_acl_default_mode=1
 [ -z "$ss_acl_default_port" ] && dbus set ss_acl_default_port=all

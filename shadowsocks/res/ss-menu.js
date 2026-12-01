@@ -65,9 +65,8 @@ var autoTextarea = function(elem, extra, maxHeight) {
 };
 
 function browser_compatibility1(){
-	//fw versiom
-	var _fw = "<% nvram_get("extendno"); %>";
-	fw_version=parseFloat(_fw.split("X")[1]);
+	var fw = document.getElementById("plugin_firmware_version");
+	var fw_version = fw ? parseFloat(fw.content.split("X")[1]) : NaN;
 	// chrome
 	var isChrome = navigator.userAgent.search("Chrome") > -1;
 	if(isChrome){
@@ -100,7 +99,7 @@ function browser_compatibility1(){
 
 function menu_hook() {
 	browser_compatibility1();
-	tabtitle[tabtitle.length - 1] = new Array("", "科学上网设置", "Xray本地聚合", "__INHERIT__");
+	tabtitle[tabtitle.length - 1] = new Array("", "代理设置", "Xray本地聚合", "__INHERIT__");
 	tablink[tablink.length - 1] = new Array("", "Main_Ss_Content.asp", "Main_SsXray_Aggregate.asp");
 }
 
@@ -271,60 +270,26 @@ function showSSLoadingBar(seconds) {
 }
 
 function LoadingSSProgress(seconds) {
-	action = db_ss["ss_basic_action"];
+	var action = Number(db_ss["ss_basic_action"]);
+	var messages = {
+		0: "正在关闭插件",
+		1: "正在应用 gfwlist 模式",
+		2: "正在应用大陆白名单模式",
+		3: "正在应用游戏模式",
+		5: "正在应用全局代理模式",
+		6: "正在应用回国模式",
+		7: "正在检查插件更新",
+		8: "正在更新规则",
+		9: "正在恢复配置",
+		10: "正在清空配置",
+		13: "正在更新节点订阅",
+		15: "正在更新组件",
+		16: "正在设置定时重启任务",
+		17: "正在设置触发重启任务"
+	};
 	document.getElementById("LoadingBar").style.visibility = "visible";
-	if (action == 0) {
-		document.getElementById("loading_block3").innerHTML = "科学上网功能关闭中 ..."
-		$("#loading_block2").html("<li><font color='#ffcc00'><a href='https://github.com/cary-sas/v2ray_bin' target='_blank'></font>插件工作有问题？请到<em>GITHUB</em>提交issue...</font></li>");
-	} else if (action == 1) {
-		document.getElementById("loading_block3").innerHTML = "gfwlist模式启用中 ..."
-		$("#loading_block2").html("<li><font color='#ffcc00'>此期间请勿访问屏蔽网址，以免污染DNS进入缓存</font></li><li><font color='#ffcc00'>尝试不同的DNS解析方案，可以达到最佳的效果哦...</font></li><li><font color='#ffcc00'>请等待日志显示完毕，并出现自动关闭按钮！</font></li><li><font color='#ffcc00'>在此期间请不要刷新本页面，不然可能导致问题！</font></li>");
-	} else if (action == 2) {
-		document.getElementById("loading_block3").innerHTML = "大陆白名单模式启用中 ..."
-		$("#loading_block2").html("<li><font color='#ffcc00'>此期间请勿访问屏蔽网址，以免污染DNS进入缓存</font></li><li><font color='#ffcc00'>请等待日志显示完毕，并出现自动关闭按钮！</font></li><li><font color='#ffcc00'>在此期间请不要刷新本页面，不然可能导致问题！</font></li>");
-	} else if (action == 3) {
-		document.getElementById("loading_block3").innerHTML = "游戏模式启用中 ..."
-		$("#loading_block2").html("<li><font color='#ffcc00'>此期间请勿访问屏蔽网址，以免污染DNS进入缓存</font></li><li><font color='#ffcc00'>为确保游戏工作，请确保你的SS账号支持UDP转发...</font></li><font color='#ffcc00'><li>请等待日志显示完毕，并出现自动关闭按钮！</font></li><li><font color='#ffcc00'>在此期间请不要刷新本页面，不然可能导致问题！</font></li>");
-	} else if (action == 5) {
-		document.getElementById("loading_block3").innerHTML = "全局模式启用中 ..."
-		$("#loading_block2").html("<li><font color='#ffcc00'>此期间请勿访问屏蔽网址，以免污染DNS进入缓存</font></li><li><font color='#ffcc00'>此模式非科学上网方式，会影响国内网页速度...</font></li><li><font color='#ffcc00'>注意：全局模式并非VPN，只支持TCP流量转发...</font></li><li><font color='#ffcc00'>请等待日志显示完毕，并出现自动关闭按钮！</font></li><li><font color='#ffcc00'>在此期间请不要刷新本页面，不然可能导致问题！</font></li>");
-	} else if (action == 6) {
-		document.getElementById("loading_block3").innerHTML = "回国模式启用中 ..."
-		$("#loading_block2").html("<li><font color='#ffcc00'>请勿刷新本页面，正在应用配置...</font></li>");
-	} else if (action == 7) {
-		document.getElementById("loading_block3").innerHTML = "科学上网插件升级 ..."
-		$("#loading_block2").html("<li><font color='#ffcc00'>请勿刷新本页面，等待脚本运行完毕后再刷新！</font></li><li><font color='#ffcc00'>升级服务会自动检测最新版本并下载升级...</font></li>");
-	} else if (action == 8) {
-		document.getElementById("loading_block3").innerHTML = "科学上网规则更新 ..."
-		$("#loading_block2").html("<li><font color='#ffcc00'>请勿刷新本页面，等待脚本运行完毕后再刷新！</font></li><li><font color='#ffcc00'>正在自动检测github上的更新...</font></li>");
-	} else if (action == 9) {
-		document.getElementById("loading_block3").innerHTML = "恢复科学上网配置 ..."
-		$("#loading_block2").html("<li><font color='#ffcc00'>请勿刷新本页面，配置恢复后需要重新提交！</font></li><li><font color='#ffcc00'>恢复配置中...</font></li>");
-	} else if (action == 10) {
-		document.getElementById("loading_block3").innerHTML = "清空科学上网配置 ..."
-		$("#loading_block2").html("<li><font color='#ffcc00'>请勿刷新本页面，正在清空科学上网配置...</font></li>");
-	} else if (action == 11) {
-		document.getElementById("loading_block3").innerHTML = "插件打包中 ..."
-		$("#loading_block2").html("<li><font color='#ffcc00'>打包时间较长，请稍等...</font></li><li><font color='#ffcc00'>打包的插件可以用于离线安装...</font></li>");
-	} else if (action == 12) {
-		document.getElementById("loading_block3").innerHTML = "应用负载均衡设置 ..."
-		$("#loading_block2").html("<li><font color='#ffcc00'>请勿刷新本页面，应用负载均衡设置 ...</font></li>");
-	} else if (action == 13) {
-		document.getElementById("loading_block3").innerHTML = "Shadowsocks节点订阅 ..."
-		$("#loading_block2").html("<li><font color='#ffcc00'>请勿刷新本页面，正在订阅中 ...</font></li>");
-	} else if (action == 14) {
-		document.getElementById("loading_block3").innerHTML = "socks5代理设置 ..."
-		$("#loading_block2").html("<li><font color='#ffcc00'>请勿刷新本页面，应用中 ...</font></li>");
-	} else if (action == 15) {
-		document.getElementById("loading_block3").innerHTML = "二进制文件更新 ..."
-		$("#loading_block2").html("<li><font color='#ffcc00'>请勿刷新本页面，更新中 ...</font></li>");
-	} else if (action == 16) {
-		document.getElementById("loading_block3").innerHTML = "设置插件重启定时任务 ..."
-		$("#loading_block2").html("<li><font color='#ffcc00'>请勿刷新本页面，应用中 ...</font></li>");
-	} else if (action == 17) {
-		document.getElementById("loading_block3").innerHTML = "设置插件触发重启定时任务 ..."
-		$("#loading_block2").html("<li><font color='#ffcc00'>请勿刷新本页面，应用中 ...</font></li>");
-	}
+	document.getElementById("loading_block3").textContent = messages[action] || "正在处理请求";
+	$("#loading_block2").html("<li><font color='#ffcc00'>请等待操作完成，期间不要刷新页面。</font></li>");
 }
 
 function hideSSLoadingBar() {
@@ -334,133 +299,138 @@ function hideSSLoadingBar() {
 	refreshpage();
 }
 
-function openssHint(itemNum) {
-	statusmenu = "";
-	width = "350px";
+var pluginHelpAnchor = null;
+var pluginHelpBubble = null;
+var pluginHelpDescription = null;
 
-	if (itemNum == 10) {
-		statusmenu = "如果发现开关不能开启，那么请检查<a href='Advanced_System_Content.asp'><u><font color='#00F'>系统管理 -- 系统设置</font></u></a>页面内Enable JFFS custom scripts and configs是否开启。";
-		_caption = "服务器说明";
+function hidePluginHelp() {
+	if (pluginHelpBubble && pluginHelpBubble.parentNode) {
+		pluginHelpBubble.parentNode.removeChild(pluginHelpBubble);
+		if (pluginHelpDescription === null) pluginHelpAnchor.removeAttribute("aria-describedby");
+		else pluginHelpAnchor.setAttribute("aria-describedby", pluginHelpDescription);
 	}
+	pluginHelpAnchor = null;
+	pluginHelpBubble = null;
+}
+
+function showPluginHelp(body, width, title) {
+	if (!body || !pluginHelpAnchor) return false;
+	var tip = document.createElement("div");
+	tip.id = "ss-plugin-help";
+	tip.setAttribute("role", "tooltip");
+	tip.style.cssText = "position:fixed;z-index:2147483647;pointer-events:none;box-sizing:border-box;max-width:calc(100vw - 24px);padding:10px 14px;border:1px solid #6b8fa3;border-radius:6px;background:#23343d;color:#fff;font-size:14px;line-height:1.5;overflow-wrap:break-word;box-shadow:0 4px 14px #0008;visibility:hidden;";
+	tip.style.width = width;
+	var heading = document.createElement("strong");
+	heading.style.cssText = "display:block;margin-bottom:4px;";
+	heading.textContent = title;
+	var content = document.createElement("div");
+	content.innerHTML = body;
+	tip.appendChild(heading);
+	tip.appendChild(content);
+	document.body.appendChild(tip);
+	pluginHelpBubble = tip;
+	pluginHelpDescription = pluginHelpAnchor.getAttribute("aria-describedby");
+	pluginHelpAnchor.setAttribute("aria-describedby", (pluginHelpDescription ? pluginHelpDescription + " " : "") + tip.id);
+	var anchor = pluginHelpAnchor.getBoundingClientRect();
+	var box = tip.getBoundingClientRect();
+	var viewport = document.documentElement;
+	var top = anchor.bottom + 8;
+	if (top + box.height > viewport.clientHeight - 8) top = anchor.top - box.height - 8;
+	tip.style.top = Math.max(8, top) + "px";
+	tip.style.left = Math.max(8, Math.min(anchor.left, viewport.clientWidth - box.width - 8)) + "px";
+	tip.style.visibility = "visible";
+	return false;
+}
+
+// Delegate so help links generated after page load behave the same way.
+function pluginHelpTrigger(node) {
+	while (node && node !== document) {
+		if (node.nodeType === 1 && node.tagName === "A") {
+			var handler = /^\s*openssHint\(\s*(\d+)\s*\)\s*;?\s*$/.exec(node.getAttribute("onclick") || "");
+			return handler ? { anchor: node, id: Number(handler[1]) } : null;
+		}
+		node = node.parentNode;
+	}
+	return null;
+}
+
+function enterPluginHelp(event) {
+	var trigger = pluginHelpTrigger(event.target);
+	if (!trigger || pluginHelpAnchor === trigger.anchor) return;
+	if (event.type === "focusin" && trigger.anchor.matches && !trigger.anchor.matches(":focus-visible")) return;
+	hidePluginHelp();
+	pluginHelpAnchor = trigger.anchor;
+	openssHint(trigger.id);
+}
+
+document.addEventListener("mouseover", enterPluginHelp);
+document.addEventListener("focusin", enterPluginHelp);
+function leavePluginHelp(event) {
+	var trigger = pluginHelpTrigger(event.target);
+	if (trigger && trigger.anchor === pluginHelpAnchor && !trigger.anchor.contains(event.relatedTarget)) hidePluginHelp();
+}
+document.addEventListener("mouseout", leavePluginHelp);
+document.addEventListener("focusout", leavePluginHelp);
+document.addEventListener("click", function(event) {
+	if (pluginHelpTrigger(event.target)) {
+		event.preventDefault();
+		event.stopPropagation();
+	}
+}, true);
+document.addEventListener("keydown", function(event) {
+	if (event.key === "Escape") hidePluginHelp();
+});
+window.addEventListener("scroll", hidePluginHelp, true);
+window.addEventListener("resize", hidePluginHelp);
+
+function openssHint(itemNum) {
+	var statusmenu = "";
+	var width = "350px";
+	var _caption = "";
+
 	if (itemNum == 0) {
-		width = "750px";
-		bgcolor = "#CC0066",
-			statusmenu = "<li>通过对路由器内ss访问(<a href='https://www.google.com.tw/' target='_blank'><u><font color='#00F'>https://www.google.com.tw/</font></u></a>)状态的检测，返回状态信息。状态检测默认每10秒进行一次，可以通过附加设置中的选项，更改检测时间间隔，每次检测都会请求<a href='https://www.google.com.tw/' target='_blank'><u><font color='#00F'>https://www.google.com.tw/</font></u></a>，该请求不会进行下载，仅仅请求HTTP头部，请求成功后，会返回working信息，请求失败，会返回Problem detected!</li>"
-		statusmenu += "</br><li>状态检测只在SS主界面打开时进行，网页关闭后，后台是不会进行检测的，每次进入页面，或者切换模式，重新提交等操作，状态检测会在此后5秒后进行，在这之前，状态会显示为watting... 如果显示Waiting for first refresh...则表示正在等待首次状态检测的结果。</li>"
-		statusmenu += "</br><li>状态检测反应的是路由器本身访问https://www.google.com.tw/的结果，并不代表电脑或路由器下其它终端的访问结果，透过状态检测，可以为使用SS代理中遇到的一些问题进行排查,一下列举一些常见的情况：</li>"
-		statusmenu += "</br><b><font color='#CC0066'>1：双working，不能访问被墙网站：</font></b>"
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<font color='#00F'>1.1：DNS缓存：</font>可能你在未开启ss的时候访问过被墙域名，DNS缓存受到了污染，只需要简单的刷新下缓存，window电脑通过在CMD中运行命令：<font color='#669900'>ipconfig /flushdns</font>刷新电脑DNS缓存，手机端可以通过尝试开启飞行模式后关闭飞行模式刷新DNS缓存。"
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<font color='#00F'>1.2：自定义DNS：</font>很多用户喜欢自己在电脑上定义DNS来使用，这样访问google等被墙网站，解析出来的域名基本都是污染的，因此建议将DNS解析改为自动获取。如果你的路由器很多人使用，你不能阻止别人自定义DNS，那么建议开启chromecast功能，路由器会将所有自定义的DNS劫持到自己的DNS服务器上，避免DNS污染。"
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<font color='#00F'>1.3：host：</font>电脑端以前设置过host翻墙，host翻墙失效快，DNS解析将通过host完成，不过路由器，如果host失效，使用chnroute翻墙的模式将无法使用；即使未失效，在gfwlist模式下，域名解析通过电脑host完成，而无法进入ipset，同样使得翻墙无法使用，因此强烈建议清除相关host！"
-		statusmenu += "</br><b><font color='#CC0066'>2：国内working，国外Problem detected!：</font></b>"
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<font color='#00F'>2.1：检查你的SS账号：</font>在电脑端用SS客户端检查是否正常；"
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<font color='#00F'>2.2：是否使用了域名：</font>一些SS服务商提供的域名，特别是较为复杂的域名，可能有解析不了的问题，可尝试更换为IP地址；"
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<font color='#00F'>2.3：是否使用了含有特殊字符的密码：</font>极少数情况下，电脑端账号使用正常，路由端却Problem detected!是因为使用了包含特殊字符的密码；"
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<font color='#00F'>2.4：尝试更换国外dns：</font>此部分详细解析，请看DNS部分帮助文档；"
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<font color='#00F'>2.5：更换shadowsocks主程序：</font>meirlin ss一直使用最新的shadowsocks-libev和shadowsocksR-libev代码编译主程序，如果某次更新后出现这种情况，在检查了以上均无问题后，可能出现的问题就是路由器内的ss主程序和服务器端的不匹配，此时你可以通过下载历史安装包，将旧的主程序替换掉新的，主程序位于路由器下的/koolshare/bin目录，shadowsocks-libev：ss-redir,ss-local,ss-tunnel；shadowsocksR-libev：rss-redir,rss-local,rss-tunnel；"
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<font color='#00F'>2.6：更新服务器端：</font>如果你不希望更换路由器端主程序，可以更新最新服务器端来尝试解决问题，另外建议使用原版SS的朋友,在服务器端部署和路由器端相同版本的shadowsocks-libev；"
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<font color='#00F'>2.7：ntp时间问题：</font>如果你使用SSR，一些混淆协议是需要验证ss服务器和路由器的时间的，如果时间相差太多，那么就会出现Problem detected! 。"
-		statusmenu += "</br><b><font color='#CC0066'>3：双Problem detected!：</font></b>"
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<font color='#00F'>3.1：更换国内DNS：</font>在电脑端用SS客户端检查是否正常；"
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<font color='#00F'>3.2：逐项检查第2点中每个项目。</font>"
-		statusmenu += "</br><b><font color='#CC0066'>4：国内Problem detected!，国外working：</font></b>"
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<font color='#00F'>4.1：尝试更换国内DNS。</font>"
-		statusmenu += "</br><b><font color='#CC0066'>5：国外间歇性Problem detected!：</font></b>"
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<font color='#00F'>5.1：检查你的SS服务器ping和丢包：</font>一些线路可能在高峰期或者线路调整期，导致丢包过多，获取状态失败；"
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<font color='#00F'>5.2：升级新版本后出现这种情况：</font>merlin ss插件从2015年6月，其核心部分就基本无改动，升级新版本出现这种情况，最大可能的原因，新版本升级了最新的ss或者ssr的主程序，解决方法可以通过回滚路由器内程序，也可以升级你的服务器端到最新，如果你是自己搭建的用户,建议最新原版shadowsocks-libev程序。"
-		statusmenu += "</br><b><font color='#CC0066'>6：你遇到了非常少见的情况：</font></b>来这里反馈吧：<a href='https://telegram.me/joinchat/DCq55kC7pgWKX9J4cJ4dJw' target='_blank'><u><font color='#00F'>telegram</font></u></a>。"
+		width = "500px";
+		statusmenu = "显示路由器最近一次连通性检测的结果，不代表局域网设备的访问结果。";
+		statusmenu += "<br>等待首次刷新表示暂时没有检测结果；如果检测失败，请查看运行日志并核对节点、DNS 和网络设置。";
 		_caption = "状态检测";
-		return overlib(statusmenu, OFFSETX, -460, LEFT, STICKY, WIDTH, 'width', CAPTION, _caption, CLOSETITLE, '');
-	}
-	if (itemNum == 1) {
-		width = "700px";
-		bgcolor = "#CC0066",
-		//gfwlist
-		statusmenu = "<span><b><font color='#CC0066'>【1】gfwlist模式:</font></b></br>"
-		statusmenu += "&nbsp;&nbsp;&nbsp;&nbsp;该模式使用gfwlist区分流量，Shadowsocks会将所有访问gfwlist内域名的TCP链接转发到Shadowsocks服务器，实现透明代理；</br>"
-		statusmenu += "&nbsp;&nbsp;&nbsp;&nbsp;和真正的gfwlist模式相比较，路由器内的gfwlist模式还是有一定缺点，因为它没法做到像gfwlist PAC文件一样，对某些域名的二级域名有例外规则。</br>"
-		statusmenu += "<b><font color='#669900'>优点：</font></b>节省SS流量，可防止迅雷和PT流量。</br>"
-		statusmenu += "<b><font color='#669900'>缺点：</font></b>代理受限于名单内的4000多个被墙网站，需要维护黑名单。一些不走域名解析的应用，比如telegram，需要单独添加IP/CIDR黑名单。</span></br></br>"
-		//redchn
-		statusmenu += "<span><b><font color='#CC0066'>【2】大陆白名单模式:</font></b></br>"
-		statusmenu += "&nbsp;&nbsp;&nbsp;&nbsp;该模式使用chnroute IP网段区分国内外流量，ss-redir将流量转发到Shadowsocks服务器，实现透明代理；</br>"
-		statusmenu += "&nbsp;&nbsp;&nbsp;&nbsp;由于采用了预先定义的ip地址块(chnroute)，所以DNS解析就非常重要，如果一个国内有的网站被解析到了国外地址，那么这个国内网站是会走ss的；</br>"
-		statusmenu += "&nbsp;&nbsp;&nbsp;&nbsp;因为使用了大量的cdn名单，能够保证常用的国内网站都获得国内的解析结果，但是即使如此还是不能完全保证国内的一些网站解析到国内地址，这个时候就推荐使用具备cdn解析能力的cdns或者chinadns2。</br>"
-		statusmenu += "<b><font color='#669900'>优点：</font></b>所有被墙国外网站均能通过代理访问，无需维护域名黑名单；主机玩家用此模式可以实现TCP代理UDP国内直连。</br>"
-		statusmenu += "<b><font color='#669900'>缺点：</font></b>消耗更多的Shadowsocks流量，迅雷下载和BT可能消耗SS流量。</span></br></br>"
-		//game
-		statusmenu += "<span><b><font color='#CC0066'>【3】游戏模式:</font></b></br>"
-		statusmenu += "&nbsp;&nbsp;&nbsp;&nbsp;游戏模式较于其它模式最大的特点就是支持UDP代理，能让游戏的UDP链接走SS，主机玩家用此模式可以实现TCP+UDP走SS代理；</br>"
-		statusmenu += "&nbsp;&nbsp;&nbsp;&nbsp;由于采用了预先定义的ip地址块(chnroute)，所以DNS解析就非常重要，如果一个国内有的网站被解析到了国外地址，那么这个国内网站是会走ss的。</br>"
-		statusmenu += "<b><font color='#669900'>优点：</font></b>除了具有大陆白名单模式的优点外，还能代理UDP链接，并且实现主机游戏<b> NAT2!</b></br>"
-		statusmenu += "<b><font color='#669900'>缺点：</font></b>由于UDP链接也走SS，而迅雷等BT下载多为UDP链接，如果下载资源的P2P链接中有国外链接，这部分流量就会走SS！</span></br></br>"
-		//overall
-		statusmenu += "<span><b><font color='#CC0066'>【4】全局模式:</font></b></br>"
-		statusmenu += "&nbsp;&nbsp;&nbsp;&nbsp;除局域网和ss服务器等流量不走代理，其它都走代理(udp不走)，高级设置中提供了对代理协议的选择。</br>"
-		statusmenu += "<b><font color='#669900'>优点：</font></b>简单暴力，全部出国；可选仅web浏览走ss，还是全部tcp代理走ss，因为不需要区分国内外流量，因此性能最好。</br>"
-		statusmenu += "<b><font color='#669900'>缺点：</font></b>国内网站全部走ss，迅雷下载和BT全部走SS流量。</span></br></br>"
-		//overall
-		statusmenu += "<span><b><font color='#CC0066'>【5】回国模式:</font></b></br>"
-		statusmenu += "&nbsp;&nbsp;&nbsp;&nbsp;提供给国外的朋友，通过在中间服务器翻回来，以享受一些视频、音乐等网络服务。</br>"
-		statusmenu += "<b><font color='#669900'>提示：</font></b>回国模式选择外国DNS只能使用直连~</br>"
+		return showPluginHelp(statusmenu, width, _caption);
+	} else if (itemNum == 10) {
+		statusmenu = "如无法启用插件，请在<a href='Advanced_System_Content.asp'>系统管理 → 系统设置</a>中检查是否启用了 JFFS 自定义脚本和配置。";
+		_caption = "插件开关";
+	} else if (itemNum == 1) {
+		width = "550px";
+		statusmenu = "<b>【1】gfwlist 模式：</b>按域名规则分流。";
+		statusmenu += "<br><b>【2】大陆白名单模式：</b>按目标 IP 网段分流，匹配白名单的流量默认直连。";
+		statusmenu += "<br><b>【3】游戏模式：</b>按目标 IP 网段分流 TCP 和 UDP，要求所选节点支持 UDP。";
+		statusmenu += "<br><b>【4】全局代理模式：</b>除规则明确排除的流量外，默认将 TCP 流量交给节点。";
+		statusmenu += "<br><b>【5】回国模式：</b>匹配大陆网段的流量默认交给节点。";
+		statusmenu += "<br>局域网访问控制和自定义黑白名单可调整分流结果。";
 		_caption = "模式说明";
-		return overlib(statusmenu, OFFSETX, -860, OFFSETY, -290, LEFT, STICKY, WIDTH, 'width', CAPTION, _caption, CLOSETITLE, '');
+		return showPluginHelp(statusmenu, width, _caption);
 	} else if (itemNum == 2) {
-		statusmenu = "此处填入你的ss/ssr/koolgame服务器的地址。</br>建议优先填入<font color='#F46'>IP地址</font>。填入域名，特别是一些服务商给的复杂域名，有时遇到无法解析会导致国外无法连接!";
+		statusmenu = "填写节点服务器的域名或 IP 地址。使用域名时，请确保路由器能够解析。";
 		_caption = "服务器";
 	} else if (itemNum == 3) {
-		statusmenu = "此处填入你的ss/ssr/koolgame服务器的端口";
+		statusmenu = "填写与节点服务器监听配置一致的端口（1–65535）。";
 		_caption = "服务器端口";
 	} else if (itemNum == 4) {
-		statusmenu = "此处填入你的ss/ssr/koolgame服务器的密码。</br><font color='#F46'>注意：</font>使用带有特殊字符的密码，可能会导致链接不上服务器。";
+		statusmenu = "填写与节点服务器配置一致的认证密码。";
 		_caption = "服务器密码";
-	} else if (itemNum == 5) {
-		statusmenu = "此处填入你的ss/ssr/koolgame服务器的加密方式。</br><font color='#F46'>建议</font>如果是自己搭建服务器，建议使用对路由器负担比较小的加密方式，例如chacha20,chacha20-ietf等。";
-		_caption = "服务器加密方式";
-	} else if (itemNum == 6) {
-		statusmenu = "此处选择你希望UDP的通道。</br>很多游戏都走udp的初衷就是加速udp连接。</br>如果你到vps的udp链接较快，可以选择udp in udp，如果你的运营商封锁了udp，可以选择udp in tcp。";
-		_caption = "游戏模式V2 UDP通道";
-	} else if (itemNum == 8) {
-		statusmenu = "更多信息，请参考<a href='https://github.com/koolshare/shadowsocks-rss/blob/master/ssr.md' target='_blank'><u><font color='#00F'>ShadowsocksR 协议插件文档</font></u></a>"
-		_caption = "协议插件（protocol）";
-	} else if (itemNum == 9) {
-		statusmenu = "更多信息，请参考<a href='https://github.com/koolshare/shadowsocks-rss/blob/master/ssr.md' target='_blank'><u><font color='#00F'>ShadowsocksR 协议插件文档</font></u></a>"
-		_caption = "混淆插件 (obfs)";
-
-	} else if (itemNum == 11) {
-		statusmenu = "如果不知道如何填写，请一定留空，不然可能带来副作用！"
-		statusmenu += "</br></br>请参考<a class='hintstyle' href='javascript:void(0);' onclick='openssHint(8)'><font color='#00F'>协议插件（protocol）</font></a>和<a class='hintstyle' href='javascript:void(0);' onclick='openssHint(9)'><font color='#00F'>混淆插件 (obfs)</font></a>内说明。"
-		statusmenu += "</br></br>更多信息，请参考<a href='https://github.com/koolshare/shadowsocks-rss/blob/master/ssr.md' target='_blank'><u><font color='#00F'>ShadowsocksR 协议插件文档</font></u></a>"
-		_caption = "自定义参数 (obfs_param)";
 	} else if (itemNum == 12) {
 		width = "500px";
-		statusmenu = "此处显示你的SS插件当前的版本号，当前版本：<% dbus_get_def("ss_basic_version_local", "未知"); %>,如果需要回滚SS版本，请参考以下操作步骤：";
-		statusmenu += "</br></br><font color='#CC0066'>1&nbsp;&nbsp;</font>进入<a href='Tools_Shell.asp' target='_blank'><u><font color='#00F'>webshell</font></u></a>或者其他telnet,ssh等能输入命令的工具";
-		statusmenu += "</br><font color='#CC0066'>2&nbsp;&nbsp;</font>请依次输入以下命令，等待上一条命令执行完后再运行下一条(这里以回滚4.35.6为例)：";
-		statusmenu += "</br></br>&nbsp;&nbsp;&nbsp;&nbsp;cd /tmp";
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;curl -kLJO https://raw.githubusercontent.com/cary-sas/v2ray_bin/main/380_armv5_packge/4.35.6/shadowsocks.tar.gz";
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;mv shadowsocks_4.1.7.tar.gz shadowsocks.tar.gz";
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;tar -zxvf /tmp/shadowsocks.tar.gz";
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;chmod +x /tmp/shadowsocks/install.sh";
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;sh /tmp/shadowsocks/install.sh";
-		statusmenu += "</br></br>最后一条命令输入完后不会有任何打印信息。";
-		statusmenu += "</br>回滚其它版本号，请参考<a href='https://github.com/cary-sas/v2ray_bin/blob/main/380_armv5_packge' target='_blank'><u><font color='#00F'>版本历史列表</font></u></a>";
-		_caption = "shadowsocks for merlin 版本";
-	} else if (itemNum == 13) {
-		statusmenu = "&nbsp;&nbsp;&nbsp;&nbsp;SSR表示shadowwocksR-libev，相比较原版shadowwocksR-libev，其提供了强大的协议混淆插件，让你避开gfw的侦测。"
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;虽然你在节点编辑界面能够指定使用SS的类型，不过这里还是提供了勾选使用SSR的选项，是为了方便一些服务器端是兼容原版协议的用户，快速切换SS账号类型而设定。";
-		_caption = "使用SSR";
+		statusmenu = "当前版本以页面显示为准。更新前请备份配置；离线安装请使用软件中心。";
+		_caption = "插件版本";
 	} else if (itemNum == 15) {
-		statusmenu = "&nbsp;&nbsp;&nbsp;&nbsp;点击右侧的铅笔图标，进入节点界面，在节点界面，你可以进行节点的添加，修改，删除，应用，检查节点ping，和web访问性等操作。"
+		statusmenu = "点击铅笔图标打开节点列表，可添加、编辑、删除、选择节点或发起连接测试。";
 		_caption = "选择节点";
 	} else if (itemNum == 16) {
-		statusmenu = "&nbsp;&nbsp;&nbsp;&nbsp;此处不同模式会显示不同的图标，如果你是从2.0以前的老版本升级过来的，可能有些节点不会显示图标，只需要编辑一下节点，选择好模式，然后保存即可显示。"
+		statusmenu = "图标对应节点保存的运行模式。可在编辑节点时修改。";
 		_caption = "模式";
 	} else if (itemNum == 17) {
-		statusmenu = "节点名称支持中文，支持空格。"
+		statusmenu = "用于识别节点的显示名称，支持中文和空格。";
 		_caption = "节点名称";
 	} else if (itemNum == 18) {
-		statusmenu = "优先建议使用ip地址"
+		statusmenu = "显示此节点使用的服务器域名或 IP 地址。";
 		_caption = "服务器地址";
 	} else if (itemNum == 19) {
 		statusmenu = "&nbsp;&nbsp;&nbsp;&nbsp;延迟等级说明：";
@@ -470,95 +440,32 @@ function openssHint(itemNum) {
 		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;C：251-400 ms";
 		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;D：> 400 ms";
     	_caption = "延迟[评分]";
-	}else if (itemNum == 21) {
-		statusmenu = "&nbsp;&nbsp;&nbsp;&nbsp;编辑节点功能能帮助你快速的更改ss某个节点的设置，比如服务商更换IP地址之后，可以快速更改；"
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;编辑节点目前只支持相同类型节点的编辑，比如不能将ss节点编辑为ssr节点，如果你的ssr节点是兼容原版协议的，建议你在主面板用使用ssr勾选框来进行更改。"
+	} else if (itemNum == 21) {
+		statusmenu = "点击编辑图标，修改所选节点的连接参数并保存。";
 		_caption = "编辑节点";
 	} else if (itemNum == 22) {
-		statusmenu = "&nbsp;&nbsp;&nbsp;&nbsp;删除节点功能能快速的删除某个特定的节点，为了方便快速删除，删除节点点击后生效，不会有是否确认弹出。"
-		_caption = "编辑节点";
+		statusmenu = "点击删除图标可移除该节点，请先核对节点名称。";
+		_caption = "删除节点";
 	} else if (itemNum == 23) {
-		statusmenu = "&nbsp;&nbsp;&nbsp;&nbsp;点击使用节点能快速的将该节点填入主面板，但是你需要在主面板点击提交，才能使用该节点。</br>不同的颜色代表了不同的节点类型，SS：蓝色；SSR；粉色，V2：绿色"
+		statusmenu = "点击使用可将该节点选入主面板，再点击提交应用配置。";
 		_caption = "使用节点";
 	} else if (itemNum == 24) {
-		statusmenu = "&nbsp;&nbsp;&nbsp;&nbsp;导出功能可以将ss所有的设置全部导出，包括节点信息，dns设定，黑白名单设定等；"
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;恢复配置功能可以使用之前导出的文件，也可以使用标准的json格式节点文件。"
-		_caption = "导出恢复";
+		statusmenu = "可导出节点配置用于备份，也可恢复先前导出的配置或导入受支持的 Xray JSON 节点。备份可能包含认证信息，请妥善保管。";
+		_caption = "导出与恢复";
 	} else if (itemNum == 25) {
-		statusmenu = "<font color='#CC0066'>1&nbsp;&nbsp;在gfwlist模式下：</font>";
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;此处定义的国内DNS仅在dns2socks和ss-tunnel下有效，chinadns1和chinadns2因为自带了国内外cdn，所以不需要。"
-		_caption = "国内DNS";
+		statusmenu = "选择用于国内解析的 DNS 上游，可使用运营商提供的地址、预设服务或自定义地址。节点服务器域名的解析上游单独设置。";
+		_caption = "国内 DNS";
 	} else if (itemNum == 26) {
-		width = "1000px";
-		statusmenu = "&nbsp;&nbsp;&nbsp;&nbsp;国外DNS为大家提供了丰富的选择，其目的有二，一是为了保证大家有能用的国外DNS服务；二是在有能用的基础上，能够选择多种DNS解析方案，达到最佳的解析效果；所以如果你切换到某个DNS程序，导致国外连接<font color='#FF0000'>X</font>， 那么更换能用的就好，不用纠结某个解析方案不能用。"
-		statusmenu += "&nbsp;&nbsp;&nbsp;&nbsp;</br></br>名词约定："
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<b>模式1：</b>此模式以gfwlist为分流方式，如gfwlist模式";
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<b>模式2：</b>此模式以chnroute为分流方式，如大陆白名单模式、游戏模式";
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<b>vps：</b>SS/SSR/V2ray服务器端";
-		statusmenu += "&nbsp;&nbsp;&nbsp;&nbsp;</br></br>各DNS方案做简单介绍："
-		//dns2socks
-		statusmenu += "</br><font color='#CC0066'><b>1:dns2socks：</b></font>"
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;万金油方案，DNS请求通过socks5隧道（由本地ss-local/ssr-local/v2ray提供）转发到vps，然后由vps向你定义的DNS服务器发起tcp dns解析请求，和下文中ss-tunnel类似，不过dns2socks是利用了socks5隧道代理，ss-tunnel是利用了加密UDP；该DNS方案不受到ss服务是否支持udp限制，只要能建立socoks5链接，就能使用。";
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<b>模式1：</b>gfwlist.txt内的国外网站解析使用dns2socks，其余全部使用你选择的中国DNS解析。";
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<b>模式2：</b>cdn.txt内的国内网站解析使用中国DNS，其余全部使用dns2socks。";
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<b>特点：</b>国外解析通过vps代为请求；模式2下由cdn.txt定义国内解析名单，对cpu负担稍大，建议使用dnsmasq-fastlookup。";
-		//ss-tunnel
-		statusmenu += "</br><font color='#CC0066'><b>2:ss-tunnel：</b></font>"
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;原理是将DNS请求通过ss-tunnel/ssr-tunnel利用udp协议发送到vps，然后由vps向你定义的DNS发起udp dns解析请求，解析到正确的IP地址，其解析效果和dns2socks应该是一样的。"
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<b>模式1：</b>gfwlist.txt内的国外网站解析使用ss-tunnel，其余全部使用你选择的中国DNS解析。";
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<b>模式2：</b>cdn.txt内的国内网站解析使用中国DNS，其余全部使用ss-tunnel。";
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<b>特点：</b>国外解析通过vps代为请求；模式2下由cdn.txt定义国内解析名单，对cpu负担稍大，建议使用dnsmasq-fastlookup。";
-		_caption = "国外DNS";
-		//cdns
-		statusmenu += "</br><font color='#CC0066'><b>3:cdns：</b></font>"
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;和chinadns2一样，支持ECS（EDNS Client Subnet），DNS请求时携带一个EDNS标签，解析成功后返回带该标签的解析结果，gfw投毒的解析结果则不会带该标签，以达到防dns污染的目的！";
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<b>模式1：</b>gfwlist.txt内的国外网站解析使用cdns，其余全部使用你选择的中国DNS解析。";
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<b>模式2：</b>cdn.txt内的国内网站解析使用中国DNS，其余全部使用cdns";
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<b>特点：</b>国外解析直连国外DNS服务器；模式2下由cdn.txt定义国内解析名单，对cpu负担稍大，建议使用dnsmasq-fastlookup。";
-		//chinadns1
-		statusmenu += "</br><font color='#CC0066'><b>4:chinadns1：</b></font>"
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;使用dns2socks作为chinadns1上游DNS解析工具获取无污染的解析结果，通过chinadns1中设定的中国DNS进行请求获取国内解析结果";
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<b>模式1：</b>gfwlist.txt内的国外网站解析使用chinadns1，其余全部使用你选择的中国DNS解析。";
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<b>模式2：</b>所有国内网站+国外网站的解析全部使用chinadns1，DNS解析国内外分流在chinadns1内部实现";		
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<b>特点：</b>国外解析直连国外DNS服务器；模式2下不需要cdn.txt作为国内加速，对cpu负担稍小。";
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<b>注意1：</b>当国内DNS设定为SmartDNS的时候，国外DNS无法设定为chinadns1！";
-		//chinadns2
-		statusmenu += "</br><font color='#CC0066'><b>5:chinadns2：</b></font>"
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;支持ECS，并且chinadns2根据本地公网ip和vps的ip，发送两个带EDNS标签的请求，DNS服务器会根据此信息选择离你最近的解析结果返回给你，因此具有非常好的cdn效果！例如对于国内解析淘宝www.taobao.com，谷歌DNS服务器8.8.8.8:53收到了你的国内解析请求，并且知道你的路由器公网地址是123.123.123.123（北京联通），谷歌DNS服务器将会根据你的IP地址，返回较快的123.123.124.124（北京联通），而不是211.142.151.123（河南移动）。";
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<b>模式1：</b>gfwlist.txt内的国外网站解析使用chinadns2，其余全部使用你选择的中国DNS解析";
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<b>模式2：</b>所有国内网站+国外网站的解析全部使用chinadns2，DNS解析国内外分流在chinadns2内部依靠ECS实现";	
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<b>特点：</b>国外解析直连国外DNS服务器；模式2下不需要cdn.txt作为国内加速，对cpu负担稍小。";
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<b>注意：</b>chinadns2需要上游DNS服务器支持ECS，所以此处默认设定为直连谷歌DNS（8.8.8.8:53），如果你的网络到谷歌DNS丢包严重、不通或你的上级路由开了国外代理，请不要使用此方案！";
-		//https_dns_proxy
-		statusmenu += "</br><font color='#CC0066'><b>6:https_dns_proxy：</b></font>"
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;https_dns_proxy是DNS Over https（DOH）方案，dns请求走https，支持ECS，因此具有非常好的国外cdn效果！此处默认使用了cloudflare的服务（1.1.1.1和1.0.0.1）";
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<b>模式1：</b>gfwlist.txt内的国外网站解析使用https_dns_proxy，其余全部使用你选择的中国DNS解析。";
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<b>模式2：</b>所有国内网站+国外网站的解析全部使用https_dns_proxy，DNS解析国内外分流在chinadns2内部依靠ECS实现";	
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<b>特点：</b>国外解析直连国外DNS服务器；模式2下由cdn.txt定义国内解析名单，对cpu负担稍大，建议使用dnsmasq-fastlookup。";
-		//v2ray dns
-		statusmenu += "</br><font color='#CC0066'><b>7:v2ray_dns：</b></font>"
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;v2ray自带的dns，通过在v2ray的json配置文件中添加一个新的传入连接来转发dns请求，使用效果应该和ss/ssr下使用ss-tunnel一样";
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<b>模式1：</b>gfwlist.txt内的国外网站解析使用v2ray_dns，其余全部使用你选择的中国DNS解析。";
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<b>模式2：</b>cdn.txt内的国内网站解析使用中国DNS，其余全部使用v2ray_dns。";
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<b>特点：</b>国外解析通过vps代为请求；模式2下由cdn.txt定义国内解析名单，对cpu负担稍大，建议使用dnsmasq-fastlookup。";
-		//SmartDNS
-		statusmenu += "</br><font color='#CC0066'><b>8:SmartDNS：</b></font>"
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;SmartDNS是一个运行在本地的DNS服务器，SmartDNS接受本地客户端的DNS查询请求，从多个上游DNS服务器获取DNS查询结果，并将访问速度最快的结果返回给客户端，提高网络访问速度。";
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;在本插件中，SmartDNS根据运行方式的不同，会生成不同的配置文件，简单的来说：SmartDNS的7913端口负责国外解析，SmartDNS的5335端口负责国内解析，具体如下。";
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<b>模式1（仅中国DNS设定为SmartDNS）：</b>gfwlist.txt内的国外网站解析使用你选择的外国DNS方案，其余全部使用SmartDNS的5335端口解析。";
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<b>模式1（仅外国DNS设定为SmartDNS）：</b>gfwlist.txt内的国外网站解析使用SmartDNS的7913端口解析，其余全部使用你选择的中国DNS解析。";
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<b>模式1（中国DNS和外国DNS均设定为SmartDNS）：</b>gfwlist.txt内的国外网站解析使用SmartDNS的7913端口解析，其余全部使用SmartDNS的5335端口解析。";
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<b>模式2（仅中国DNS设定为SmartDNS）：</b>cdn.txt内的国内网站解析使用SmartDNS的5335端口解析，其余全部使用使用你选择外国DNS方案解析。";
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<b>模式2（仅外国DNS设定为SmartDNS）：</b>cdn.txt内的国内网站解析使用你选择的中国DNS解析，其余全部使用SmartDNS的7913端口解析。";
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<b>模式2（中国DNS和外国DNS均设定为SmartDNS）：</b>cdn.txt内的国内网站解析使用SmartDNS的5335端口解析，其余全部使用SmartDNS的7913端口解析。";
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;<b>特点：</b>国外解析直连国外DNS服务器；模式2下由cdn.txt定义国内解析名单，对cpu负担稍大，建议使用dnsmasq-fastlookup。另外因为SmartDNS只会给出一个\"最优的\"解析结果，而可能对一些靠多个cdn解析同时连接下载加速的应用造成速度损失。";
-		return overlib(statusmenu, OFFSETX, -860, OFFSETY, -290, LEFT, STICKY, WIDTH, 'width', CAPTION, _caption, CLOSETITLE, '');
+		width = "550px";
+		statusmenu = "<b>10 · ChinaDNS-NG + DoH：</b>由 ChinaDNS-NG 根据规则选择解析结果，国内上游使用所选 DNS，国外上游使用 DoH。";
+		statusmenu += "<br><b>6 · 纯 DoH（https_dns_proxy）：</b>由 https_dns_proxy 向所选 DoH 服务器发起国外解析请求。";
+		statusmenu += "<br>DoH 支持预设或自定义 HTTPS 地址，可选择直连或经代理；ECS 为可选项。";
+		_caption = "国外 DNS";
+		return showPluginHelp(statusmenu, width, _caption);
 	} else if (itemNum == 27) {
-		statusmenu = "</br><font color='#CC0066'><b>1:不勾选（自动生成json）：</b></font>"
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;此方式只支持vmess作为传出协议，不支持sock，shadowsocks；提交后会根据你的配置自动生成v2ray的json配置。"
-		statusmenu += "</br></br><font color='#CC0066'><b>1:勾选（自定义json）：</b></font>"
-		statusmenu += "</br>&nbsp;&nbsp;&nbsp;&nbsp;此方式支持配置v2ray支持的所有传出协议，插件会取你的json的outbound部分，并自动配置透明代理和socks传进协议，以便在路由器上工作。"
-		_caption = "使用json配置";
+		statusmenu = "不勾选时，插件根据表单中的 VMess 或 VLESS 参数生成节点配置。";
+		statusmenu += "<br>勾选后可提供自定义 JSON；插件读取节点出站配置，并管理本地入站设置。";
+		_caption = "使用 JSON 配置";
 	} else if (itemNum == 28) {
 		width = "750px";
 		statusmenu = "<b>如果客户端json配置文件内没有此项，此处请留空！</b>"
@@ -571,7 +478,7 @@ function openssHint(itemNum) {
 		statusmenu += "</br>&nbsp;&nbsp;此参数在客户端json配置文件的【outbound → streamSettings → httpSettings → host】位置"
 		statusmenu += "</br>&nbsp;&nbsp;如有多个域名，请用英文逗号隔开，如：www.baidu.com,www.sina.com.cn"
 		_caption = "伪装域名 (host)";
-		return overlib(statusmenu, OFFSETX, -560, OFFSETY, -290, LEFT, STICKY, WIDTH, 'width', CAPTION, _caption, CLOSETITLE, '');
+		return showPluginHelp(statusmenu, width, _caption);
 	} else if (itemNum == 29) {
 		width = "750px";
 		statusmenu = "<b>如果客户端json配置文件内没有此项，此处请留空！</b></br></br>path的设定应该和服务器端保持一致，值应该和你nginx或者candy的配置内的一致！"
@@ -580,293 +487,170 @@ function openssHint(itemNum) {
 		statusmenu += "</br></br><font color='#CC0066'><b>2:h2 path：</b></font>"
 		statusmenu += "</br>&nbsp;&nbsp;此参数在客户端json配置文件的【outbound → streamSettings → httpSettings → path】位置"
 		_caption = "路径 (path)";
-		return overlib(statusmenu, OFFSETX, -560, OFFSETY, -290, LEFT, STICKY, WIDTH, 'width', CAPTION, _caption, CLOSETITLE, '');
+		return showPluginHelp(statusmenu, width, _caption);
 	} else if (itemNum == 30) {
 		width = "750px";
 		statusmenu = "<b>此处控制底层传输安全类型。</b>"
 		statusmenu += "</br></br>none 表示关闭；tls 表示使用 TLS；reality 表示使用 Xray Reality。"
 		statusmenu += "</br></br>此参数对应客户端 json 的【outbound → streamSettings → security】位置。选择 reality 时还需要填写 SNI、publicKey、shortId 和指纹等参数。"
 		_caption = "底层传输安全";
-		return overlib(statusmenu, OFFSETX, -560, OFFSETY, -90, LEFT, STICKY, WIDTH, 'width', CAPTION, _caption, CLOSETITLE, '');
+		return showPluginHelp(statusmenu, width, _caption);
 	} else if (itemNum == 110) {
 		width = "750px";
 		statusmenu = "<b>SNI 是 TLS 握手时声明的服务器名称。</b>"
-		statusmenu += "</br></br>V2Ray/Xray 节点中对应 streamSettings 的 tlsSettings/realitySettings serverName；Trojan、Trojan-Go、Hysteria2、AnyTLS 中用于指定远端 TLS/SNI 域名。"
+		statusmenu += "<br>在 Xray 中对应 TLS 或 REALITY 的 serverName；请按服务端配置填写。"
 		statusmenu += "</br></br>一般填写证书对应的域名；如果服务端没有要求或已经能从服务器地址推断，可以留空。"
 		_caption = "tls/xtls域名 (SNI)";
-		return overlib(statusmenu, OFFSETX, -560, OFFSETY, -90, LEFT, STICKY, WIDTH, 'width', CAPTION, _caption, CLOSETITLE, '');
+		return showPluginHelp(statusmenu, width, _caption);
 	} else if (itemNum == 111) {
 		width = "750px";
 		statusmenu = "<b>VLESS 流控参数，仅在 VLESS + TCP + TLS/Reality 场景下使用。</b>"
 		statusmenu += "</br></br>当前插件提供 xtls-rprx-vision 和 xtls-rprx-vision-udp443。"
 		statusmenu += "</br></br>如果服务端没有配置 vision 流控，此处请留空。"
 		_caption = "流控 (flow)";
-		return overlib(statusmenu, OFFSETX, -560, OFFSETY, -90, LEFT, STICKY, WIDTH, 'width', CAPTION, _caption, CLOSETITLE, '');
+		return showPluginHelp(statusmenu, width, _caption);
 	} else if (itemNum == 112) {
 		width = "750px";
 		statusmenu = "<b>勾选后，将跳过远端 TLS 证书校验。</b>"
 		statusmenu += "</br></br>仅建议在自签证书、旧设备证书链不完整，或服务商明确要求时开启。"
 		statusmenu += "</br></br>证书正常且域名匹配时，建议保持关闭。"
 		_caption = "是否允许不安全连接";
-		return overlib(statusmenu, OFFSETX, -560, OFFSETY, -90, LEFT, STICKY, WIDTH, 'width', CAPTION, _caption, CLOSETITLE, '');
-	}  else if (itemNum == 113) {
+		return showPluginHelp(statusmenu, width, _caption);
+	} else if (itemNum == 113) {
 		width = "750px";
-		statusmenu = "<b>必填，服务端私钥对应的公钥。</b>"
-		statusmenu += "</br></br>使用 ./xray x25519 -i \"服务器私钥\" 生成。"
+		statusmenu = "填写服务端提供的 REALITY 公钥，不要填写私钥。";
 		_caption = "公钥 (publicKey)";
-		return overlib(statusmenu, OFFSETX, -560, OFFSETY, -90, LEFT, STICKY, WIDTH, 'width', CAPTION, _caption, CLOSETITLE, '');
+		return showPluginHelp(statusmenu, width, _caption);
 	}  else if (itemNum == 114) {
 		width = "750px";
 		statusmenu = "<b>TLS 指纹用于模拟不同客户端的 TLS ClientHello。</b>"
 		statusmenu += "</br></br>Xray/V2Ray TLS、Reality 以及 Trojan-Go 可使用此项；Reality 通常需要按服务端配置填写。"
 		statusmenu += "</br></br>如果服务端或订阅没有给出该参数，可以留空/关闭。"
 		_caption = "指纹 (fingerprint)";
-		return overlib(statusmenu, OFFSETX, -560, OFFSETY, -90, LEFT, STICKY, WIDTH, 'width', CAPTION, _caption, CLOSETITLE, '');
+		return showPluginHelp(statusmenu, width, _caption);
 	}  else if (itemNum == 115) {
 		width = "750px";
 		statusmenu = "<b>服务端 shortIds 之一</b>"
 		statusmenu += "</br></br> 服务端 shortIds 中若有此项 \"\" ，客户端 shortId 可为空"
 		statusmenu += "</br></br>\"0123456789abcdef\"  0 到 f，长度为 2 的倍数，长度上限为 16"
 		_caption = "shortId";
-		return overlib(statusmenu, OFFSETX, -560, OFFSETY, -90, LEFT, STICKY, WIDTH, 'width', CAPTION, _caption, CLOSETITLE, '');
+		return showPluginHelp(statusmenu, width, _caption);
 	}  else if (itemNum == 116) {
 		width = "750px";
 		statusmenu = "<b>同步UDP 勾选后可以让 UDP 流量的分流和 TCP 保持一致</b>"
 		statusmenu += "</br></br> 插件默认只有选择游戏模式后 UDP 才会走代理，规则同大陆白名单的 TCP 一致"
 		statusmenu += "</br></br> 勾选此选项后，可以打通其他几个模式的 UDP 也走代理"
 		_caption = "同步UDP";
-		return overlib(statusmenu, OFFSETX, -560, OFFSETY, -90, LEFT, STICKY, WIDTH, 'width', CAPTION, _caption, CLOSETITLE, '');
+		return showPluginHelp(statusmenu, width, _caption);
 	}  else if (itemNum == 117) {
 		width = "750px";
 		statusmenu = "<b>开启 TLS ClientHello 分片。</b>"
-		statusmenu += "</br></br>当前插件会在支持的 Xray/V2Ray 或 Trojan TLS 配置中写入分片参数，用于降低 TLS 握手被特征识别的概率。"
-		statusmenu += "</br></br>如果开启后连接异常，请关闭此项。"
+		statusmenu += "<br>仅适用于支持此选项的节点和传输配置。如果开启后连接异常，请关闭。";
 		_caption = "TLS Hello Fragment";
-		return overlib(statusmenu, OFFSETX, -560, OFFSETY, -90, LEFT, STICKY, WIDTH, 'width', CAPTION, _caption, CLOSETITLE, '');
-	}  else if (itemNum == 118) {
-		width = "750px";
-		statusmenu = "<b>Hysteria2 全局设定默认不填。</b>"
-		statusmenu += "</br></br>所有项目都留空时，不会生成全局 JSON，也不会覆盖节点配置。"
-		statusmenu += "</br></br><font color='#CC0066'><b>混淆：</b></font>支持 salamander/gecko，启用后必须填写和服务端一致的密码；gecko 可选最小/最大包大小。"
-		statusmenu += "</br></br><font color='#CC0066'><b>拥塞控制：</b></font>默认使用 bbr + standard，也可以选择 bbr/reno；bbr 可选 standard、conservative、aggressive。"
-		statusmenu += "</br></br><font color='#CC0066'><b>带宽：</b></font>填写上行/下行 mbps 后，对应方向会使用 Brutal 速率控制；未填写的方向继续使用拥塞控制。"
-		statusmenu += "</br></br>参考：<a href='https://v2.hysteria.network/docs/advanced/Full-Client-Config/' target='_blank'><u><font color='#00F'>Hysteria2 官方客户端配置文档</font></u></a>"
-		_caption = "Hysteria2 全局设定";
-		return overlib(statusmenu, OFFSETX, -560, OFFSETY, -90, LEFT, STICKY, WIDTH, 'width', CAPTION, _caption, CLOSETITLE, '');
-	}
-	else if (itemNum == 31) {
+		return showPluginHelp(statusmenu, width, _caption);
+	} else if (itemNum == 31) {
 		width = "400px";
 		statusmenu = "<b>此处控制开启或者关闭多路复用 (Mux)</b>"
 		statusmenu += "</br></br>此参数在客户端json配置文件的【outbound → mux → enabled】位置"
 		_caption = "多路复用 (Mux)";
-		return overlib(statusmenu, OFFSETX, -560, OFFSETY, -90, LEFT, STICKY, WIDTH, 'width', CAPTION, _caption, CLOSETITLE, '');
+		return showPluginHelp(statusmenu, width, _caption);
 	} else if (itemNum == 32) {
 		width = "750px";
 		statusmenu = "<b>控制Mux并发连接数，默认值：8，如果客户端json配置文件没有请留空</b>"
 		statusmenu += "</br></br>此参数在客户端json配置文件的【outbound → mux → concurrency】位置，如果没有，请留空"
 		_caption = "Mux并发连接数";
-		return overlib(statusmenu, OFFSETX, -560, OFFSETY, -90, LEFT, STICKY, WIDTH, 'width', CAPTION, _caption, CLOSETITLE, '');
-	} else if (itemNum == 33) {
-		statusmenu = "填入需要强制用国内DNS解析的域名，一行一个，格式如下：。"
-		statusmenu += "</br>注意：不支持通配符！"
-		statusmenu += "</br></br>koolshare.cn"
-		statusmenu += "</br>baidu.com"
-		statusmenu += "</br></br>需要注意的是，这里要填写的一定是网站的一级域名，比如taobao.com才是正确的，www.taobao.com，http://www.taobao.com/这些格式都是错误的！"
-		_caption = "自定义需要CDN加速网站";
+		return showPluginHelp(statusmenu, width, _caption);
 	} else if (itemNum == 34) {
-		statusmenu = "填入自定义的dnsmasq设置，一行一个，格式如下：。"
-		statusmenu += "</br></br>#例如hosts设置："
-		statusmenu += "</br>address=/koolshare.cn/2.2.2.2"
-		statusmenu += "</br></br>#防DNS劫持设置"
-		statusmenu += "</br>bogus-nxdomain=220.250.64.18"
-		statusmenu += "</br></br>#指定config设置"
-		statusmenu += "</br>conf-file=/jffs/mydnsmasq.conf"
-		statusmenu += "</br></br>如果填入了错误的格式，可能导致dnsmasq启动失败！"
-		statusmenu += "</br></br>如果填入的信息里带有英文逗号的，也会导致dnsmasq启动失败！"
-		_caption = "自定义dnsamsq";
+		statusmenu = "每行填写一条 dnsmasq 指令，例如 <code>address=/example.com/192.0.2.10</code>。无效指令可能导致 dnsmasq 无法启动。";
+		_caption = "自定义 dnsmasq";
 	} else if (itemNum == 35) {
 		width = "750px";
 		statusmenu = "</br>此参数在客户端json配置文件的【outbound → streamSettings → network】位置"
 		_caption = "传输协议 (network)";
-		return overlib(statusmenu, OFFSETX, -560, OFFSETY, -90, LEFT, STICKY, WIDTH, 'width', CAPTION, _caption, CLOSETITLE, '');
+		return showPluginHelp(statusmenu, width, _caption);
 	} else if (itemNum == 36) {
 		width = "750px";
-		statusmenu = "</br>此参数在客户端json配置文件的【outbound → streamSettings → tcpSettings → header → type】位置，如果没有此参数，则为不伪装"
-		_caption = "tcp伪装类型 (type)";
-		return overlib(statusmenu, OFFSETX, -560, OFFSETY, -90, LEFT, STICKY, WIDTH, 'width', CAPTION, _caption, CLOSETITLE, '');
-	} else if (itemNum == 37) {
-		width = "750px";
-		statusmenu = "</br>此参数在客户端json配置文件的【outbound → streamSettings → kcpSettings → header → type】位置，如果参数为none，则为不伪装"
-		_caption = "kcp伪装类型 (type)";
-		return overlib(statusmenu, OFFSETX, -560, OFFSETY, -290, LEFT, STICKY, WIDTH, 'width', CAPTION, _caption, CLOSETITLE, '');
+		statusmenu = "选择与服务端一致的传输头类型。该参数在 TCP 或 mKCP 的 <code>header.type</code> 配置中；未配置时选择 none。";
+		_caption = "传输头类型 (type)";
+		return showPluginHelp(statusmenu, width, _caption);
 	} else if (itemNum == 38) {
-		statusmenu = "填入不需要走代理的外网ip/cidr地址，一行一个，格式如下：。"
-		statusmenu += "</br></br>2.2.2.2"
-		statusmenu += "</br>3.3.3.3"
-		statusmenu += "</br>4.4.4.4/24"
-		_caption = "IP/CIDR白名单";
+		statusmenu = "填写要直连的目标 IPv4 地址或 CIDR 网段，每行一项，例如 <code>192.0.2.10</code> 或 <code>198.51.100.0/24</code>。";
+		_caption = "IP/CIDR 白名单";
 	} else if (itemNum == 39) {
-		statusmenu = "填入不需要走代理的域名，一行一个，格式如下：。"
-		statusmenu += "</br></br>google.com"
-		statusmenu += "</br>facebook.com"
-		statusmenu += "</br></br>需要注意的是，这里要填写的一定是网站的一级域名，比如google.com才是正确的，www.google.com，https://www.google.com/这些格式都是错误的！"
-		statusmenu += "</br></br>需要清空电脑DNS缓存，才能立即看到效果"
+		statusmenu = "填写要直连的域名，每行一项，例如 <code>example.com</code>。不要填写协议、端口或路径。已有 DNS 缓存可能延迟生效。";
 		_caption = "域名白名单";
 	} else if (itemNum == 40) {
-		statusmenu = "填入需要强制走代理的外网ip/cidr地址，，一行一个，格式如下：。"
-		statusmenu += "</br></br>5.5.5.5"
-		statusmenu += "</br>6.6.6.6"
-		statusmenu += "</br>7.7.7.7/8"
-		_caption = "IP/CIDR黑名单";
+		statusmenu = "填写要交给代理处理的目标 IPv4 地址或 CIDR 网段，每行一项，例如 <code>192.0.2.10</code> 或 <code>198.51.100.0/24</code>。";
+		_caption = "IP/CIDR 黑名单";
 	} else if (itemNum == 41) {
-		statusmenu = "填入需要强制走代理的域名，，一行一个，格式如下：。"
-		statusmenu += "</br></br>baidu.com"
-		statusmenu += "</br>taobao.com"
-		statusmenu += "</br></br>需要注意的是，这里要填写的一定是网站的一级域名，比如google.com才是正确的，www.baidu.com，http://www.baidu.com/这些格式都是错误的！"
-		statusmenu += "</br></br>需要清空电脑DNS缓存，才能立即看到效果。"
-		_caption = "IP/CIDR黑名单";
+		statusmenu = "填写要交给代理处理的域名，每行一项，例如 <code>example.com</code>。不要填写协议、端口或路径。已有 DNS 缓存可能延迟生效。";
+		_caption = "域名黑名单";
 	} else if (itemNum == 44) {
-		statusmenu = "shadowsocks规则更新包括了gfwlist模式中用到的<a href='https://github.com/qxzg/Actions/tree/master/fancyss_rules/gfwlist.conf' target='_blank'><font color='#00F'><u>gfwlist</u></font></a>，在大陆白名单模式和游戏模式中用到的<a href='https://github.com/qxzg/Actions/tree/master/fancyss_rules/chnroute.txt' target='_blank'><u><font color='#00F'>chnroute</font></u></a>和<a href='https://github.com/qxzg/Actions/tree/master/fancyss_rules/cdn.txt' target='_blank'><u><font color='#00F'>国内cdn名单</font></u></a>"
-		statusmenu += "</br>建议更新时间在凌晨闲时进行，以避免更新时重启ss服务器造成网络访问问题。"
-		_caption = "shadowsocks规则自动更新";
-	} else if (itemNum == 45) {
-		statusmenu = "通过局域网客户端控制功能，你能定义在当前模式下某个局域网地址是否走SS。"
-		_caption = "局域网客户端控制";
-	} else if (itemNum == 46) {
-		statusmenu = "一些用户的网络拨号可能比较滞后，为了保证SS在路由器开机后能正常启动，可以通过此功能，为ss的启动增加开机延迟。"
-		_caption = "开机启动延迟";
+		statusmenu = "选择要定期更新的规则列表及执行时间。应用新规则时服务可能短暂重启，建议安排在网络空闲时段。";
+		_caption = "规则定时更新";
 	} else if (itemNum == 47) {
 		width = "750px";
 		statusmenu = "</br>此参数在客户端json配置文件的【outbound → settings → vnext → users → security】位置"
 		_caption = "加密方式 (security)";
-		return overlib(statusmenu, OFFSETX, -560, OFFSETY, -90, LEFT, STICKY, WIDTH, 'width', CAPTION, _caption, CLOSETITLE, '');
+		return showPluginHelp(statusmenu, width, _caption);
 	} else if (itemNum == 48) {
 		width = "750px";
 		statusmenu = "</br>此参数在客户端json配置文件的【outbound → settings → vnext → users → alterId】位置"
 		_caption = "额外ID (Alterld)";
-		return overlib(statusmenu, OFFSETX, -560, OFFSETY, -90, LEFT, STICKY, WIDTH, 'width', CAPTION, _caption, CLOSETITLE, '');
+		return showPluginHelp(statusmenu, width, _caption);
 	} else if (itemNum == 49) {
 		width = "750px";
 		statusmenu = "</br>此参数在客户端json配置文件的【outbound → settings → vnext → users → id】位置"
 		_caption = "用户id（id）";
-		return overlib(statusmenu, OFFSETX, -560, OFFSETY, -90, LEFT, STICKY, WIDTH, 'width', CAPTION, _caption, CLOSETITLE, '');
+		return showPluginHelp(statusmenu, width, _caption);
 	} else if (itemNum == 50) {
 		width = "750px";
 		statusmenu = "</br>此参数在客户端json配置文件的【outbound → settings → vnext → port】位置"
 		_caption = "端口（port）";
-		return overlib(statusmenu, OFFSETX, -560, OFFSETY, -90, LEFT, STICKY, WIDTH, 'width', CAPTION, _caption, CLOSETITLE, '');
+		return showPluginHelp(statusmenu, width, _caption);
 	} else if (itemNum == 51) {
 		width = "750px";
 		statusmenu = "</br>此参数在客户端json配置文件的【outbound → settings → vnext → address】位置"
 		_caption = "地址（address）";
-		return overlib(statusmenu, OFFSETX, -560, OFFSETY, -90, LEFT, STICKY, WIDTH, 'width', CAPTION, _caption, CLOSETITLE, '');
-	} else if (itemNum == 52) {
-		statusmenu = "KCP协议，ss-libev混淆，负载均衡下均不支持UDP！"
-		statusmenu += "</br>请检查你是否启用了其中之一。"
-		_caption = "udp";
-	} else if (itemNum == 54) {
-		statusmenu = "更多信息，请参考<a href='https://breakwa11.blogspot.jp/2017/01/shadowsocksr-mu.html' target='_blank'><u><font color='#00F'>ShadowsocksR 协议参数文档</font></u></a>"
-		_caption = "协议参数（protocol）";
-	} else if (itemNum == 90) {
-		statusmenu = "此处设定为预设不可更改。<br />&nbsp;&nbsp;&nbsp;&nbsp;1. 单开KCPTUN的情况下，ss-redir的TCP流量都会转发到此；<br />&nbsp;&nbsp;&nbsp;&nbsp;2. KCPTUN和UDP2raw串联的模式下，ss-redir的TCP流量才会转发到UDP2raw；"
-		_caption = "说明：";
-	} else if (itemNum == 91) {
-		width = "600px";
-		statusmenu = "&nbsp;&nbsp;&nbsp;&nbsp;1. <b>单独加速：</b>此处配置为服务器ip+服务器端口(或者留空+服务器端口)，KCPTUN的UDP流量会转发给服务器；<br />&nbsp;&nbsp;&nbsp;&nbsp;2.  <b>串联1：</b>此处配置为127.0.0.1:1092（即UDPspeeder监听端口）时，可配置kcptun和UDPspeeder串联，KCPTUN的UDP流量会转发给UDPspeeder，然后转为tcp，并转发给服务器的UDP2raw。同时你需要在服务器端配置KCPTUN和UDP2raw的串联。<br />&nbsp;&nbsp;&nbsp;&nbsp;2.  <b>串联3：</b>此处配置为127.0.0.1:1093（即UDP2raw监听端口）时，可配置kcptun和udp2raw串联，KCPTUN的UDP流量会转发给UDP2raw，然后转为tcp，并转发给服务器的UDP2raw。同时你需要在服务器端配置KCPTUN和UDP2raw的串联。"
-		_caption = "说明：";
-	} else if (itemNum == 97) {
-		width = "600px";
-		statusmenu = "&nbsp;&nbsp;&nbsp;&nbsp;UDPspeeder(V1/V2)针对udp传输进行优化，能加速udp，降低udp的丢包，特别适合游戏。<br />&nbsp;&nbsp;&nbsp;&nbsp;UDP2raw可以将udp协议转为tcp，这对一些对udp有限制或者qos的情况特别好用，UDP2raw不是一个udp加速工具，如果需要udp加速，还需要配合UDPspeeder(V1/V2)串联使用。<br />&nbsp;&nbsp;&nbsp;&nbsp;正确开启的姿势是需要在服务器端配置UDPspeeder(V1/V2)/UDP2raw的服务器端程序，然后在路由器下，需要以下条件才能正常开启：<b><br />1. 当前正在使用游戏模式或者访问控制主机中有游戏模式主机；<br />2. 此处加速的节点和正在使用的节点一致；<br />3. 正确配置并开启UDPspeeder(V1/V2)或UDP2raw，或者两者都开启（串联模式）。</b>	 "
-		_caption = "说明：";
-	} else if (itemNum == 98) {
-		statusmenu = "&nbsp;&nbsp;&nbsp;&nbsp;此处设定的MTU值将用于ss-redir/ssr-redir。<br />&nbsp;&nbsp;&nbsp;&nbsp;因为UDPspeeder(V1/V2)和UDP2raw对上游软件的MTU有要求，此处方便高级用户对其进行设定，以达到更好的UDP加速效果。不知道如何设定的请选择不设定，以免造成不必要的问题<br />&nbsp;&nbsp;&nbsp;&nbsp;此处的设定只有在UDPspeeder(V1/V2)/UDP2raw开启或者两者都开启的情况下才会生效。"
-		_caption = "说明：";
-	} else if (itemNum == 99) {
-		statusmenu = "此处设定为预设不可更改。<br />&nbsp;&nbsp;&nbsp;&nbsp;1. 单开UDPspeeder(V1/V2)模式或者UDPspeeder(V1/V2)和UDP2raw双开（串联模式下），ss-redir的UDP流量都会转发到此；<br />&nbsp;&nbsp;&nbsp;&nbsp;2. 只有UDPepeeder未开启且UDP2raw开启的情况下，ss-redir的UDP流量才会转发到UDP2raw；"
-		_caption = "说明：";
-	} else if (itemNum == 100) {
-		width = "600px";
-		statusmenu = "&nbsp;&nbsp;&nbsp;&nbsp;1.单开UDPspeeder(V1/V2)模式下，ss-redir的udp流量经过UDPspeeder(V1/V2)加速后的UDP流量会转发到服务器，此处应按填写服务器的ip和服务器端UDPspeeder(V1/V2)的监听端口；<br />&nbsp;&nbsp;&nbsp;&nbsp;2.UDPspeeder(V1/V2)和UDP2raw双开（串联模式下），ss-redir的udp流量经过UDPspeeder(V1/V2)加速后的UDP流量会先转发给本地的UDP2raw程序，然后由UDP2raw和服务器的UDP2raw之间利用TCP（faketcp模式）协议进行通讯，然后服务器的UDP2raw收到TCP（faketcp模式）后还原为UDPspeeder(V1/V2)加速后的流量转发给服务器的UDPspeeder(V1/V2)，然后服务器的UDPspeeder(V1/V2)将此流量继续还原为ss-redir的UDP流量，转发给服务器的ss服务器程序。 所以路由器下UDPspeeder(V1/V2)和UDP2raw的串联也需要服务器端UDPspeeder(V1/V2)和UDP2raw的串联。"
-		_caption = "说明：";
-	} else if (itemNum == 101) {
-		width = "600px";
-		statusmenu = "此处设定为预设不可更改。<br />&nbsp;&nbsp;&nbsp;&nbsp;1.单开UDP2raw模式下，ss-redir的UDP流量会转发到此；<br />&nbsp;&nbsp;&nbsp;&nbsp;2.UDPspeeder(V1/V2)和UDP2raw双开（串联模式下），ss-redir的UDP流量会转发到UDPspeeder(V1/V2)，经过UDPspeeder(V1/V2)加速后的udp流量流量会转发到此（即转发到UDP2raw），形成UDPspeeder(V1/V2)和UDP2raw的串联。"
-		_caption = "说明";
-	} else if (itemNum == 102) {
-		width = "600px";
-		statusmenu = "&nbsp;&nbsp;&nbsp;&nbsp;1.单开udp2raw模式下，ss-redir的udp流量经过udp2raw转换为tcp后的流量会转发此处设置的到服务器端口，此处应按填写服务器的ip和服务器端UDPspeeder(V1/V2)的监听端口；<br />&nbsp;&nbsp;&nbsp;&nbsp;2.在UDPspeeder(V1/V2)和UDP2raw双开（串联模式下），ss-redir的udp流量经过UDPspeeder(V1/V2)加速后的UDP流量，经过udp2raw转换为tcp后的流量会转发此处设置的到服务器端口，此处应按填写服务器的ip和服务器端UDPspeeder(V1/V2)的监听端口；"
-		_caption = "说明：";
-	} else if (itemNum == 103) {
-		width = "600px";
-		statusmenu = "梅林固件推荐使用auto.<br />&nbsp;&nbsp;&nbsp;&nbsp;大部分udp2raw不能连通的情况都是设置了不兼容的iptables造成的。--lower-level选项允许绕过本地iptables。<br />&nbsp;&nbsp;&nbsp;&nbsp;虽然作者推荐merlin固件使用auto，但是merlin固件在某些拨号网络下可能无法通过--lower-level auto自动获取参数，而导致udp2raw启动失败，此时可以手动填写此处或者留空（实测留空也是可以工作的）"
-		_caption = "说明：";
-	} else if (itemNum == 104) {
-		width = "600px";
-		statusmenu = "<br />&nbsp;&nbsp;&nbsp;&nbsp;UDPspeeder有两个版本，V2是V1的升级版本，只有V2版才支持FEC；V1和V2版都支持多倍发包，V2通过配置FEC比例就能达到V1的多倍发包效果。<br />如果你只需要多倍发包，可以直接用V1版，V1版配置更简单，占用内存更小，而且经过了几个月的考验，很稳定。V2版在梅林固件下的消耗更高一些。"
-		_caption = "说明：";
+		return showPluginHelp(statusmenu, width, _caption);
 	} else if (itemNum == 105) {
-		width = "600px";
-		statusmenu = "<b>帮助信息：</b><br />dnsmasq配置文件里的ipset,address,server规则一多，路由器CPU使用率就上去了。<br />而现在gfwlist 5000+条server规则，5000+多条ipset规则！<br />而为了更好的国内解析效果，还引入了40000+条的server规则！<br />一旦访问网页，每次域名解析的时候，dnsmasq都会遍历这些名单，造成大量的cpu消耗！！<br />而改进版的dnsmasq，这里称dnsmasq-fastlookup，见原作者infinet帖<a href='https://www.v2ex.com/t/172010' target='_blank'><u><font color='#00F'>作者原帖</font></u></a><br />大概的意思就是原版的dnsmasq很慢（因为遍历查询方式）<br />而原作者infinet改的dnsmasq很快（因为hash查询方式）<br />可以大大的解放路由器cpu因dns查询带来的消耗！加快dns查询速度！<br />相关链接：<a href='https://github.com/infinet/dnsmasq' target='_blank'><u><font color='#00F'>dnsmasq-fastlookup源码</font></u></a>，<a href='http://koolshare.cn/thread-65484-1-1.html' target='_blank'><u><font color='#00F'>dnsmasq-fastlookup性能测试</font></u></a><br />-----------------------------------------------------------------------------------------<br />原先dnsmasq-fastlookup有问题可能会导致进程死掉，造成无法上网，而现在经过作者更新，已经相当稳定，故而添加此功能。<br />请根据自己实际需要选择替换方案~"
-		_caption = "说明：";
+		statusmenu = "可选用 dnsmasq-fastlookup 加快大规则集的查找。若当前固件不兼容或启用后解析异常，请恢复使用固件自带的 dnsmasq。";
+		_caption = "dnsmasq-fastlookup";
 	} else if (itemNum == 106) {
-		width = "600px";
-		statusmenu = "DNS劫持（原chromecast功能）.<br />&nbsp;&nbsp;&nbsp;&nbsp;开启该功能后，局域网内所有客户端的DNS解析请求将会被强制劫持到使用路由器提供的DNS进行解析，以避免DNS污染。<br />&nbsp;&nbsp;&nbsp;&nbsp;例如当局域网内有用户在电脑上自定义DNS解析服务器为8.8.8.8时候，该电脑向8.8.8.8的DNS请求，将会被强制劫持到路由器的dns服务器如：192.168.50.1，例如访问谷歌网站，虽然路由器本身已经具备访问能力，但是如果设备请求道了污染的DNS，会导致该设备无法访问谷歌，所以当你无法控制局域网内一些设备自定义DNS行为的情况下，启用该功能可以保证局域网内所有客户端不会受到DNS污染。"
-		_caption = "说明：";
+		statusmenu = "将匹配规则的局域网客户端普通 DNS 请求重定向到路由器。此选项不重定向 DoH 等加密 DNS 请求。";
+		_caption = "DNS 重定向";
 	} else if (itemNum == 107) {
-		width = "600px";
-		statusmenu = "节点域名解析DNS服务器.<br />&nbsp;&nbsp;&nbsp;&nbsp;一些SS/SSR/V2RAY的服务器为域名格式，在启用的时候需要对其进行解析，以获取正确的IP地址，此处定义用以解析服务器域名的DNS服务器。<br />&nbsp;&nbsp;&nbsp;&nbsp;一些机场节点的域名托管在国外服务商，此时自定义定义国外的DNS服务器效果可能更好。"
-		_caption = "说明：";
+		statusmenu = "选择解析节点服务器域名所用的 DNS 上游。服务器地址填写为 IP 时，无需进行域名解析。";
+		_caption = "节点域名解析 DNS";
 	} else if (itemNum == 108) {
 		width = "650px";
 		statusmenu = "<b>选择当前 Trojan 类节点使用的客户端协议。</b>"
 		statusmenu += "</br></br><font color='#CC0066'><b>Trojan：</b></font>标准 Trojan 客户端，使用服务器、端口、密码和 SNI 等参数。"
 		statusmenu += "</br></br><font color='#CC0066'><b>Trojan-Go：</b></font>支持 WebSocket 混淆、指纹和 Mux 等扩展参数。"
-		statusmenu += "</br></br><font color='#CC0066'><b>Hysteria2：</b></font>使用 Hysteria2 客户端，支持 SNI、允许不安全和全局 obfs/congestion/bandwidth 设定。"
-		statusmenu += "</br></br><font color='#CC0066'><b>AnyTLS：</b></font>使用 AnyTLS 客户端，主要使用服务器、端口、密码和可选 SNI。"
 		_caption = "Trojan 类协议";
-		return overlib(statusmenu, OFFSETX, -560, OFFSETY, -90, LEFT, STICKY, WIDTH, 'width', CAPTION, _caption, CLOSETITLE, '');
+		return showPluginHelp(statusmenu, width, _caption);
 	} else if (itemNum == 109) {
 		width = "450px";
 		statusmenu = "</br>选择 V2Ray/Xray 节点的出站协议。"
 		statusmenu += "</br></br>vmess 使用 UUID、alterId 和 security；vless 使用 UUID，并可配合 TLS/Reality、flow、publicKey、shortId 等参数。"
 		_caption = "协议protocol（vmess/vless）";
 	} else if (itemNum == 119) {
-		width = "650px";
-		statusmenu = "<b>Trojan-Go 的传输混淆选项。</b>"
-		statusmenu += "</br></br>选择 none 时使用普通 Trojan-Go 连接。"
-		statusmenu += "</br></br>选择 websocket 时，需要填写 WebSocket host/path，并与服务端或订阅参数保持一致。"
-		statusmenu += "</br></br>此项只对 Trojan-Go 生效，Trojan、Hysteria2、AnyTLS 不使用该设置。"
-		_caption = "Trojan-Go 混淆";
-		return overlib(statusmenu, OFFSETX, -560, OFFSETY, -90, LEFT, STICKY, WIDTH, 'width', CAPTION, _caption, CLOSETITLE, '');
+		statusmenu = "仅当 Trojan-Go 服务端使用 WebSocket 时启用，并填写与服务端一致的 Host 和路径。";
+		_caption = "Trojan-Go WebSocket";
 	} else if (itemNum == 120) {
 		width = "650px";
 		statusmenu = "<b>gRPC 传输使用的 serviceName。</b>"
 		statusmenu += "</br></br>仅在 V2Ray/Xray 传输协议选择 grpc 时使用，对应 gRPC 服务名。"
 		statusmenu += "</br></br>需要与服务端 gRPC 配置完全一致；不是 grpc 传输时请留空。"
 		_caption = "serviceName";
-		return overlib(statusmenu, OFFSETX, -560, OFFSETY, -90, LEFT, STICKY, WIDTH, 'width', CAPTION, _caption, CLOSETITLE, '');
+		return showPluginHelp(statusmenu, width, _caption);
 	} else if (itemNum == 211) {
 		width = "550px";
-		statusmenu = "</br>leastPing：自动选择延迟最低的节点（推荐，最稳定）</br>roundRobin：节点轮流使用，适合多节点均衡</br>random：随机选择节点，不保证稳定性"
-		_caption = "Xray 聚合策略";		
-		return overlib(statusmenu, OFFSETX, -560, OFFSETY, -90, LEFT, STICKY, WIDTH, 'width', CAPTION, _caption, CLOSETITLE, '');
+		statusmenu = "<b>leastPing：</b>按探测结果选择延迟最低的节点。<br><b>roundRobin：</b>依次轮换节点。<br><b>random：</b>随机选择节点。";
+		_caption = "Xray 聚合策略";
+		return showPluginHelp(statusmenu, width, _caption);
 	}
-	return overlib(statusmenu, OFFSETX, -160, LEFT, STICKY, WIDTH, 'width', CAPTION, _caption, CLOSETITLE, '');
-
-	var tag_name = document.getElementsByTagName('a');
-	for (var i = 0; i < tag_name.length; i++)
-		tag_name[i].onmouseout = nd;
-
-	if (helpcontent == [] || helpcontent == "" || hint_array_id > helpcontent.length)
-		return overlib('<#defaultHint#>', HAUTO, VAUTO);
-	else if (hint_array_id == 0 && hint_show_id > 21 && hint_show_id < 24)
-		return overlib(helpcontent[hint_array_id][hint_show_id], FIXX, 270, FIXY, 30);
-	else {
-		if (hint_show_id > helpcontent[hint_array_id].length)
-			return overlib('<#defaultHint#>', HAUTO, VAUTO);
-		else
-			return overlib(helpcontent[hint_array_id][hint_show_id], HAUTO, VAUTO);
-	}
+	return showPluginHelp(statusmenu, width, _caption);
 }
 
 function showDropdownClientList(_callBackFun, _callBackFunParam, _interfaceMode, _containerID, _pullArrowID, _clientState) {
